@@ -68,3 +68,30 @@ La [prima CI GitHub](https://github.com/heph2/lorebound-print-studio/actions/run
 
 Immagine verificata: `ghcr.io/heph2/lorebound-print-studio@sha256:77ab1f57bf2ba06b328045e8324c28cc3d38fea6f00c00c65f80b74210c2453e`.
 
+
+## DPI personalizzati e identità ufficiale
+
+Verificato l’incremento successivo con test mirati `go test ./internal/engine ./internal/server`, controllo Astro/TypeScript (zero errori/warning), build Docker e container healthy. La suite copre l’intero intervallo DPI 72–1200, il confine del canvas dopo arrotondamento, geometria fisica invariata, metadati e maschere su export piccoli a DPI elevati, persistenza/backup a 900 DPI e rifiuto delle impostazioni fuori limite senza cambiare revisione.
+
+Nel browser reale sono stati salvati prima **900**, poi **1200 DPI**, tramite Invio e uscita dal campo. Il canvas indicato è 9921×14031; il tentativo di impostare 1201 non modifica il progetto (DPI salvati 1200, revisione invariata). Esportato e scaricato un A4 con nove carte, retro condiviso, bianco derivato dall’alpha, vernice importata e copertura piena.
+
+| Proprietà | Risultato osservato |
+| --- | --- |
+| DPI / canvas di tutti i sei PNG | 1200 / 9921 × 14031 px |
+| Metadati `pHYs` | 47244 × 47244 px/m |
+| ZIP / hash verificati | 16.134.679 byte / 12 SHA-256 |
+| Geometria | 9 carte 63×88 mm; SVG A4 210×297 mm |
+| Campione artwork / bianco nella stessa coordinata | RGBA [63,71,122,255] / copertura 255 |
+| Picco RAM cgroup / limite Docker | 1.211.539.456 / 2.147.483.648 byte |
+
+Il picco riguarda questa prova con gli esempi geometrici, non un massimo garantito per qualunque artwork. `GOMEMLIMIT=1GiB` gestisce l’heap Go; restano i limiti di 150 MP/canvas e 50 MP/sorgente ricampionata. Non sono stati ridotti automaticamente DPI o dimensioni.
+
+Wordmark e simbolo sono stati confrontati con i file ufficiali dello storefront Lorebound e con i file HTTP effettivamente serviti dal container: hash identici. Provenienza: `lorebound/docs/design-system.md` e §5 di `lorebound/apps/etsy-storefront/ASSET_PROMPTS.md`, identità corrente fornita dall’utente.
+
+| Asset | SHA-256 |
+| --- | --- |
+| `lorebound-wordmark-black-transparent.png` | `e89202c85e64ab1ce4d15d71bef7080a3a3fc751b696b990c774e4a0a9c6125c` |
+| `lorebound-symbol.png` | `f6373eb09975e8d65cbc875651757c24886b9fe9342fff2813673537a0d14fc4` |
+
+Verificati wordmark caricati, favicon ufficiale, modalità chiara/scura e assenza di errori browser. Screenshot aggiornati: [Impostazioni a 1200 DPI, chiaro](screenshots/settings-1200-light.png) · [scuro](screenshots/settings-1200-dark.png).
+

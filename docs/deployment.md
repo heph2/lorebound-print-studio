@@ -75,7 +75,7 @@ Prima di aggiornare: backup volume, `git pull`, `docker compose up -d --build`. 
 
 Originali conservati byte-per-byte, ICC incluso. Preview e artwork esportati vengono orientati EXIF e convertiti in sRGB tramite libvips; nessuna conversione CMYK arbitraria. Le maschere importate sono dati di copertura, quindi non ricevono trasformazioni ICC di tono. TIFF/WebP vengono trattati come immagini singole, non come collezioni multipagina/animate.
 
-Una sola esportazione attiva, quattro in coda, due preview concorrenti; canvas limitato a 40 MP e sorgente a 50 MP. I PNG sono processati per layer, non tutti i fogli in memoria. 1200 DPI richiede una futura strategia di memoria e non è attualmente disponibile. Nessun garbage collector automatico cancella i tuoi originali o le revisioni: controlla lo spazio del volume.
+Una sola esportazione attiva, quattro in coda, due preview concorrenti; canvas limitato a 150 MP e sorgente/immagine ricampionata a 50 MP. I DPI possono essere interi da 72 a 1200; il controllo usa le dimensioni pixel effettivamente arrotondate, senza riduzione automatica. A4 a 1200 DPI è 9921×14031 px. I PNG sono processati per layer, non tutti i fogli in memoria. L’immagine imposta `GOMEMLIMIT=1GiB`, un limite **morbido** per l’heap Go; non include tutte le allocazioni native di libvips e non sostituisce il limite Docker di 2 GiB. Per eseguire il binario fuori da Docker imposta lo stesso ambiente e prevedi almeno le risorse della configurazione fornita. Nessun garbage collector automatico cancella i tuoi originali o le revisioni: controlla lo spazio del volume.
 
 ## Primo artefatto verificato
 

@@ -58,6 +58,7 @@ func TestRevisionPersistenceAndPortableRestore(t *testing.T) {
 	p.Cards[0].Quantity = 3
 	p.Cards[0].Back.Artwork = p.Cards[2].Front.Artwork
 	p.Cards[0].Front.WhiteMode = "alpha"
+	p.DPI = 900
 	p = projectResponse(t, request(t, s, "PATCH", "/api/projects/"+p.ID, p), 200)
 	if p.Revision != 3 {
 		t.Fatalf("revision: %d", p.Revision)
@@ -75,7 +76,7 @@ func TestRevisionPersistenceAndPortableRestore(t *testing.T) {
 	}
 	defer s.Close()
 	got := projectResponse(t, request(t, s, "GET", "/api/projects/"+p.ID, nil), 200)
-	if got.DefaultBack != p.DefaultBack || got.Cards[0].Back.Artwork != p.Cards[2].Front.Artwork || got.Cards[0].Quantity != 3 || got.Cards[0].Front.WhiteMode != "alpha" || got.Revision != 3 {
+	if got.DefaultBack != p.DefaultBack || got.Cards[0].Back.Artwork != p.Cards[2].Front.Artwork || got.Cards[0].Quantity != 3 || got.Cards[0].Front.WhiteMode != "alpha" || got.DPI != 900 || got.Revision != 3 {
 		t.Fatalf("lost edits after restart: %+v", got)
 	}
 	backup := request(t, s, "GET", "/api/projects/"+p.ID+"/backup", nil)
@@ -95,7 +96,7 @@ func TestRevisionPersistenceAndPortableRestore(t *testing.T) {
 	w := httptest.NewRecorder()
 	s.Handler().ServeHTTP(w, r)
 	restored := projectResponse(t, w, 201)
-	if restored.ID == p.ID || restored.Revision != 1 || restored.DefaultBack != p.DefaultBack || restored.Cards[0].ID != p.Cards[0].ID || restored.Cards[0].Quantity != 3 || restored.Cards[0].Back.Artwork != p.Cards[0].Back.Artwork {
+	if restored.ID == p.ID || restored.Revision != 1 || restored.DefaultBack != p.DefaultBack || restored.Cards[0].ID != p.Cards[0].ID || restored.Cards[0].Quantity != 3 || restored.Cards[0].Back.Artwork != p.Cards[0].Back.Artwork || restored.DPI != 900 {
 		t.Fatalf("restore changed identities or content: %+v", restored)
 	}
 	unknown := p
@@ -137,5 +138,35 @@ func TestRejectCrossOriginAndDNSRebinding(t *testing.T) {
 	}
 	if len(p) != 0 {
 		t.Fatal("rejected requests created projects")
+	}
+}
+
+func TestRasterLimitsDoNotMutateProject(t *testing.T) {
+	s, err := New(t.TempDir(), t.TempDir(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	p := projectResponse(t, request(t, s, "POST", "/api/projects", map[string]string{"name": "High DPI"}), 201)
+	p.DPI = 1200
+	p = projectResponse(t, request(t, s, "PATCH", "/api/projects/"+p.ID, p), 200)
+	for _, name := range []string{"dpi_range", "canvas_limit"} {
+		t.Run(name, func(t *testing.T) {
+			invalid := p
+			if name == "dpi_range" {
+				invalid.DPI = 1201
+			} else {
+				invalid.Profile.PageWidth = 500000
+				invalid.Profile.PageHeight = 500000
+			}
+			response := request(t, s, "PATCH", "/api/projects/"+p.ID, invalid)
+			if response.Code != http.StatusBadRequest {
+				t.Fatalf("unsafe raster accepted: HTTP %d: %s", response.Code, response.Body)
+			}
+			got := projectResponse(t, request(t, s, "GET", "/api/projects/"+p.ID, nil), 200)
+			if got.Revision != p.Revision || got.DPI != 1200 || got.Profile.PageWidth != p.Profile.PageWidth || got.Profile.PageHeight != p.Profile.PageHeight {
+				t.Fatalf("rejected raster settings changed project: %+v", got)
+			}
+		})
 	}
 }

@@ -31,9 +31,25 @@ Per cambiare porta: `PORT=8081 docker compose up --build`. Per l’hosting leggi
 2. Importa immagini multiple o ZIP. Rivedi nomi, assegnazioni e avvisi sui duplicati. Gli originali rimangono invariati, identificati da SHA-256.
 3. Imposta quantità, retro predefinito/override, fit/fill, bleed e maschere indipendenti. Nessuna sotto-base bianca viene aggiunta automaticamente.
 4. Controlla fogli, esclusioni, duplex e preflight. La geometria resta in micrometri interi; la dimensione di taglio non viene ridotta per far entrare più carte.
-5. Genera una **bozza** a 300 o 600 DPI. Ogni foglio contiene sei PNG full-page allineati, SVG di taglio senza crocini, proof PDF a dimensione fisica, anteprima e target di misura. Il manifest include snapshot immutabile, hash, geometria e avvisi. A4 a 600 DPI: **4961 × 7016 px**.
+5. In **Impostazioni → Identità e formato → Risoluzione (DPI)** scegli un valore intero da **72 a 1200**; conferma con **Invio** oppure esci dal campo. Poi apri **Esporta → Genera bozza ZIP**. Ogni foglio contiene sei PNG full-page allineati, SVG di taglio senza crocini, proof PDF a dimensione fisica, anteprima e target di misura. Il manifest include snapshot immutabile, hash, geometria e avvisi.
 
 Il proof PDF è ridotto in risoluzione e non sostituisce i PNG finali. Le simulazioni foil non sono prove colore. Stampare sempre al 100%, senza adattare alla pagina.
+
+### Cambiare risoluzione e controllare il risultato
+
+Il valore predefinito resta **600 DPI**. Puoi usare anche valori personalizzati, per esempio **450** o **900**, e salire fino a **1200 DPI**. La risoluzione è salvata nel progetto, inclusa nel backup e fotografata nello snapshot di ogni nuovo export: i pacchetti già generati non cambiano.
+
+| DPI | Canvas A4 in pixel |
+| --- | --- |
+| 300 | 2480 × 3508 |
+| 600 | 4961 × 7016 |
+| 900 | 7441 × 10524 |
+| 1200 | 9921 × 14031 |
+
+Cambiano i pixel, **non** le dimensioni delle carte, i millimetri del foglio o le coordinate SVG. Il pannello Impostazioni mostra le dimensioni pixel del canvas; Controlli segnala sorgenti con risoluzione insufficiente. Aumentare i DPI non ricrea dettagli mancanti nell’artwork e richiede più tempo, memoria e spazio.
+
+Il limite è **150 megapixel per canvas**: A4 a 1200 DPI rientra, ma formati personalizzati più grandi possono essere rifiutati. Nessun ridimensionamento o abbassamento automatico dei DPI. Per lavorare a 1200 DPI usa la configurazione Docker fornita, con limite RAM 2 GiB e heap Go gestito tramite `GOMEMLIMIT=1GiB`.
+
 
 ## ZIP di importazione
 
@@ -61,7 +77,12 @@ Le immagini senza suffisso sono fronti. Ordinamento naturale (`card2` prima di `
 
 Salvalo come `manifest.json` nel ZIP; percorsi relativi alla radice dell’archivio, case-sensitive. `id` opzionale deve essere un UUID. Il retro può omettere `artwork` per ereditare quello del progetto. Le maschere importate hanno copertura **nero = 0, bianco = 255**, moltiplicata per l’alpha; nessuna polarità è dedotta dal nome.
 
-Limiti: 128 MiB per richiesta, 256 MiB espansi/1000 voci ZIP, 32 MiB/50 MP per raster, 1000 copie per progetto, 40 MP per canvas. SVG/PDF come artwork, archivi annidati, symlink, traversal e formati sconosciuti sono rifiutati. 1200 DPI è esplicitamente disabilitato per limitare la memoria. Le maschere devono avere proporzioni coerenti con l’artwork.
+Limiti: 128 MiB per richiesta, 256 MiB espansi/1000 voci ZIP, 32 MiB/50 MP per raster sorgente, 1000 copie per progetto, 150 MP per canvas, DPI interi 72–1200. Anche una singola sorgente ricampionata resta limitata a 50 MP: proporzioni estreme o carte molto grandi possono essere rifiutate. SVG/PDF come artwork, archivi annidati, symlink, traversal e formati sconosciuti sono rifiutati. Le maschere devono avere proporzioni coerenti con l’artwork.
+
+## Identità Lorebound
+
+Wordmark e simbolo ufficiali sono distribuiti localmente in `frontend/public/branding/`, copiati senza modifiche dagli asset correnti dello storefront Lorebound (`apps/etsy-storefront/public/assets/`). Sostituiscono il marchio provvisorio nella navigazione, nel footer, nelle icone del sito e negli elementi decorativi. Il wordmark nero viene invertito solo nel tema scuro; il simbolo conserva i colori originali. Le carte geometriche restano esempi, non artwork del catalogo ufficiale.
+
 
 ## Stato e tracciamento
 

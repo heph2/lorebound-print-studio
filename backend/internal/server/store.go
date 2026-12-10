@@ -15,6 +15,7 @@ import (
 
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/google/uuid"
+	"github.com/heph2/lorebound-print-studio/backend/internal/engine"
 	"github.com/heph2/lorebound-print-studio/backend/internal/model"
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -304,11 +305,8 @@ func validateProject(p model.Project) error {
 	if pr.PageWidth < 10000 || pr.PageWidth > 500000 || pr.PageHeight < 10000 || pr.PageHeight > 500000 || pr.Margin < 0 || pr.Margin > 250000 || pr.Margin*2 >= min(pr.PageWidth, pr.PageHeight) || pr.Gap < 0 || pr.Gap > 50000 {
 		return errors.New("invalid page dimensions, margin or gap")
 	}
-	if p.DPI != 300 && p.DPI != 600 {
-		return errors.New("DPI must be 300 or 600; 1200 disabled by memory policy")
-	}
-	if float64(pr.PageWidth)*float64(pr.PageHeight)*float64(p.DPI*p.DPI)/(25400*25400) > 40_000_000 {
-		return errors.New("page exceeds 40 megapixel rendering limit")
+	if err := engine.ValidateRaster(p); err != nil {
+		return err
 	}
 	if p.Flip != "long" && p.Flip != "short" {
 		return errors.New("flip must be long or short")

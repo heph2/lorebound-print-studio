@@ -22,7 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libvips42t64 ca
  && mkdir -p /data /app/web && chown -R studio:studio /data /app
 COPY --from=backend /build/studio /app/studio
 COPY --from=frontend /build/frontend/dist /app/web
-ENV DATA_DIR=/data WEB_DIR=/app/web LISTEN_ADDR=0.0.0.0:8080 VIPS_CONCURRENCY=2
+ENV DATA_DIR=/data WEB_DIR=/app/web LISTEN_ADDR=0.0.0.0:8080 VIPS_CONCURRENCY=2 GOMEMLIMIT=1GiB
 USER 10001:10001
 WORKDIR /app
 EXPOSE 8080

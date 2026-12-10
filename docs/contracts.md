@@ -2,6 +2,8 @@
 
 The handoff is in `lorebound-handoff/`. The runnable first milestone is the hardware-independent import → edit → layout → draft export vertical slice; do not claim verified hardware workflows. Model: `backend/internal/model/model.go`, JSON snake_case, integer micrometres. Go module `github.com/heph2/lorebound-print-studio/backend`, Go 1.25. Pinned dependencies. Frontend Astro static + React + Konva, served same origin by Go. No CDN assets/fonts.
 
+Raster contract: integer `dpi` 72–1200 inclusive; shared `engine.ValidateRaster(Project)` checks saves, preflight and export. Canvas edges are `round(um*dpi/25400)` and their product is capped at 150,000,000 pixels, including rounding; source/resampled images remain capped at 50 MP. Physical geometry and cut paths are DPI-independent. Runtime Docker uses `GOMEMLIMIT=1GiB` within the 2 GiB container limit.
+
 ## HTTP
 JSON errors `{code,message,field?}`. Successful JSON is the object/array directly (no envelope).
 - `GET /api/health` → `{status:"ok",version:"..."}`.

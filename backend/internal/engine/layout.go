@@ -6,7 +6,38 @@ import (
 	"math"
 )
 
-func pixels(um, dpi int) int { return int(math.Round(float64(um) * float64(dpi) / 25400)) }
+const (
+	MinDPI                = 72
+	MaxDPI                = 1200
+	MaxCanvasPixels int64 = 150_000_000
+)
+
+// ValidateRaster bounds allocation using the same rounded edges as rendering.
+// Check DPI and physical dimensions before converting either dimension to pixels.
+func ValidateRaster(p model.Project) error {
+	if p.DPI < MinDPI || p.DPI > MaxDPI {
+		return fmt.Errorf("DPI must be an integer from %d to %d", MinDPI, MaxDPI)
+	}
+	if p.Profile.PageWidth <= 0 || p.Profile.PageHeight <= 0 || p.Profile.PageWidth > 500000 || p.Profile.PageHeight > 500000 {
+		return fmt.Errorf("page dimensions must be positive and at most 500000 micrometres")
+	}
+	w, h := int64(pixels(p.Profile.PageWidth, p.DPI)), int64(pixels(p.Profile.PageHeight, p.DPI))
+	if w <= 0 || h <= 0 {
+		return fmt.Errorf("page dimensions round to zero pixels at %d DPI", p.DPI)
+	}
+	if w > MaxCanvasPixels/h {
+		return fmt.Errorf("page raster %dx%d exceeds the %d megapixel canvas limit; lower DPI or page dimensions", w, h, MaxCanvasPixels/1_000_000)
+	}
+	return nil
+}
+
+func pixels(um, dpi int) int {
+	n := int64(um) * int64(dpi)
+	if n < 0 {
+		return int((n - 12700) / 25400)
+	}
+	return int((n + 12700) / 25400)
+}
 func intersects(a, b model.Rect) bool {
 	return a.X < b.X+b.Width && b.X < a.X+a.Width && a.Y < b.Y+b.Height && b.Y < a.Y+a.Height
 }
@@ -128,11 +159,12 @@ func Preflight(p model.Project, assets map[string]model.Asset) []model.Finding {
 	if _, err := Layout(p); err != nil {
 		add("geometry", "error", err.Error(), "", "geometry")
 	}
-	if p.DPI != 300 && p.DPI != 600 {
-		add("dpi", "error", "Only 300 and 600 DPI are supported; 1200 is refused to bound memory.", "", "dpi")
-	}
-	if pixels(p.Profile.PageWidth, p.DPI)*pixels(p.Profile.PageHeight, p.DPI) > 40000000 {
-		add("canvas_limit", "error", "Page exceeds the 40 megapixel canvas limit.", "", "profile")
+	if err := ValidateRaster(p); err != nil {
+		code, field := "canvas_limit", "profile"
+		if p.DPI < MinDPI || p.DPI > MaxDPI {
+			code, field = "dpi", "dpi"
+		}
+		add(code, "error", err.Error(), "", field)
 	}
 	add("draft", "warning", "Draft only: hardware registration, cutting and duplex alignment are not physically verified.", "", "profile")
 	if len(p.Cards) == 0 {

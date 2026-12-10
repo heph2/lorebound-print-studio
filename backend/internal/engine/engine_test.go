@@ -110,7 +110,7 @@ func TestDuplexOffsetsExclusions(t *testing.T) {
 	}
 }
 func TestPixelEdges(t *testing.T) {
-	for _, dpi := range []int{300, 600} {
+	for _, dpi := range []int{72, 300, 450, 600, 900, 1200} {
 		if dpi == 600 && (pixels(210000, dpi) != 4961 || pixels(297000, dpi) != 7016) {
 			t.Fatal("A4 dimensions")
 		}
@@ -120,6 +120,9 @@ func TestPixelEdges(t *testing.T) {
 		if pixelRect(a, dpi).Max.X != pixelRect(b, dpi).Min.X {
 			t.Fatal("shared boundary differs")
 		}
+	}
+	if pixels(12700, 73) != 37 || pixels(-12700, 73) != -37 {
+		t.Fatal("half-pixel edges must round away from zero")
 	}
 }
 func storeTestImage(t *testing.T, dir string, im image.Image) model.Asset {
