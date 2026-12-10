@@ -1,0 +1,11 @@
+data/
+backend/data/
+frontend/node_modules/
+frontend/dist/
+frontend/.astro/
+.env
+*.db
+*.db-shm
+*.db-wal
+*.test
+coverage.out

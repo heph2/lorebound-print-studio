@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/.astro
+data
+backend/data
+.env
+*.db*
+docs/screenshots

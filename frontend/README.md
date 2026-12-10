@@ -1,0 +1,26 @@
+# Lorebound frontend
+
+Astro static site with a client-only React studio and Konva previews. All fonts, scripts and styles are local. Requires Node **22.23.4+** (Node 24 recommended) and npm 9.6.5+.
+
+```sh
+npm ci
+npm run dev
+npm run check
+npm run build
+```
+
+Development serves the UI on Astro's default port and proxies `/api` to `http://127.0.0.1:8080`. Production serves `dist/` and the Go API from the same origin. `astro preview` alone does not provide the API.
+
+## Workflow
+
+Create/open a project, import supported images or ZIP, and select cards to edit. Text and numeric fields save on blur or Enter; selections save immediately. Edits are serialized full-project PATCH requests with the current revision. Controls lock while saving. Undo/redo submit saved snapshots with the current server revision (50 entries, current session). A revision conflict locks editing until the project is reloaded; no automatic overwrite occurs.
+
+Selecting multiple cards applies quantity, artwork, fit, bleed and side-mask changes to the selected set. Names and keyboard reorder buttons affect the active card. The default back is in Settings; an empty card back inherits it. Uploaded masks automatically select `imported` coverage. Import warnings, including duplicate sources, come from the server.
+
+Sheet pagination, capacity and placements come from `/api/layout`, in integer micrometres. Konva draws backend-normalized source previews at those positions with physical rulers, cut/bleed/safe-area guides, and exclusions. These are **position/source previews**, not browser-rendered final output: generated bleed, grayscale conversion, inversion and final mask compositing run in the backend export engine. Original mask sources are shown without claiming final raster equivalence.
+
+Exports require saved revisions and successful preflight/layout, always send `draft: true`, stream actual job state using SSE, reconnect without launching another job, allow cancellation, and download the server ZIP. The latest job ID is remembered locally. Hardware is explicitly unverified; there is no verification checkbox or proprietary registration-mark generator. Only 300/600 DPI are offered. The geometry/profile model supports rectangular exclusions, uniform margins and measured duplex offsets, not arbitrary crops, freehand masks, slot locks or affine corrections.
+
+Backup downloads contain project data and original assets; restore creates a new project. Sample loading uses the server-generated original geometric cards. Locale, theme and last-opened project are browser preferences, while project data remains server-authoritative.
+
+Verification should cover `npm run check`, `npm run build`, and the integrated API/browser import → edit → layout → export workflow. Hardware testing is separate; automated checks cannot establish printer/cutter compatibility.

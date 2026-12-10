@@ -1,0 +1,275 @@
+package engine
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/jpeg"
+	"image/png"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/heph2/lorebound-print-studio/backend/internal/model"
+)
+
+type contextWriter struct {
+	ctx context.Context
+	w   io.Writer
+}
+
+func (w contextWriter) Write(b []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return w.w.Write(b)
+}
+
+type bundle struct {
+	ctx    context.Context
+	z      *zip.Writer
+	hashes map[string]string
+}
+
+func (b *bundle) add(name string, encode func(io.Writer) error) error {
+	if err := b.ctx.Err(); err != nil {
+		return err
+	}
+	h := &zip.FileHeader{Name: name, Method: zip.Store}
+	h.SetMode(0644)
+	out, err := b.z.CreateHeader(h)
+	if err != nil {
+		return err
+	}
+	sum := sha256.New()
+	if err = encode(contextWriter{b.ctx, io.MultiWriter(out, sum)}); err != nil {
+		return err
+	}
+	b.hashes[name] = hex.EncodeToString(sum.Sum(nil))
+	return nil
+}
+func (b *bundle) bytes(name string, data []byte) error {
+	return b.add(name, func(w io.Writer) error { _, err := w.Write(data); return err })
+}
+
+// Render writes one immutable snapshot. The final path is published only after closing the ZIP.
+func Render(ctx context.Context, p model.Project, assets map[string]model.Asset, assetDir, outputPath string, progress func(float64, string)) (err error) {
+	findings := Preflight(p, assets)
+	for _, f := range findings {
+		if f.Severity == "error" {
+			return fmt.Errorf("%s: %s", f.Code, f.Message)
+		}
+	}
+	layout, err := Layout(p)
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(outputPath), ".draft-*.zip")
+	if err != nil {
+		return err
+	}
+	name := tmp.Name()
+	defer func() { tmp.Close(); os.Remove(name) }()
+	z := zip.NewWriter(tmp)
+	b := bundle{ctx: ctx, z: z, hashes: map[string]string{}}
+	cards := map[string]model.Card{}
+	for _, c := range p.Cards {
+		cards[c.ID] = c
+	}
+	bounds := image.Rect(0, 0, pixels(p.Profile.PageWidth, p.DPI), pixels(p.Profile.PageHeight, p.DPI))
+	completed := 0
+	for _, sheet := range layout.Sheets {
+		prefix := fmt.Sprintf("sheet-%03d/", sheet.Index)
+		proofs := [][]byte{}
+		for _, side := range []string{"front", "back"} {
+			for _, layer := range []string{"color", "white", "varnish"} {
+				if err = ctx.Err(); err != nil {
+					return err
+				}
+				var canvas draw.Image
+				if layer == "color" {
+					canvas = image.NewNRGBA(bounds)
+				} else {
+					canvas = image.NewGray(bounds)
+				}
+				for _, placement := range sheet.Placements {
+					if err = ctx.Err(); err != nil {
+						return err
+					}
+					c := cards[placement.CardID]
+					s, r := c.Front, placement.Front
+					if side == "back" {
+						s = resolvedBack(p, c)
+						r = placement.Back
+					}
+					if err = paint(ctx, canvas, p, r, s, layer, assetDir, assets); err != nil {
+						return fmt.Errorf("%s %s %s: %w", c.Name, side, layer, err)
+					}
+				}
+				if err = b.add(prefix+side+"-"+layer+".png", func(w io.Writer) error { return png.Encode(&densityWriter{w: w, dpi: p.DPI}, canvas) }); err != nil {
+					return err
+				}
+				if layer == "color" {
+					jpg := proofJPEG(canvas)
+					proofs = append(proofs, jpg)
+					if side == "front" {
+						if err = b.bytes(prefix+"preview.jpg", jpg); err != nil {
+							return err
+						}
+					}
+				}
+				completed++
+				if progress != nil {
+					progress(float64(completed)/float64(len(layout.Sheets)*6+1), fmt.Sprintf("Sheet %d: %s %s", sheet.Index, side, layer))
+				}
+			}
+		}
+		if err = b.bytes(prefix+"cut.svg", []byte(cutSVG(p, sheet))); err != nil {
+			return err
+		}
+		if err = b.bytes(prefix+"proof.pdf", proofPDF(p, proofs)); err != nil {
+			return err
+		}
+		if err = b.bytes(prefix+"calibration-front.svg", []byte(calibrationSVG(p, sheet, false))); err != nil {
+			return err
+		}
+		if err = b.bytes(prefix+"calibration-back.svg", []byte(calibrationSVG(p, sheet, true))); err != nil {
+			return err
+		}
+	}
+	readme := "LOREBOUND PRINT STUDIO — DRAFT EXPORT\n\nHardware unverified. No printer/cutter registration marks are included. Print proof.pdf at actual size, never fit-to-page. Calibration targets are generic asymmetric measurement aids, NOT machine registration marks and NOT cut files.\n\nEach sheet contains six aligned full-page PNG layers. Color uses straight RGBA transparency; masks are grayscale coverage: black=0/no ink, white=255/full ink. Imported grayscale is multiplied by its own alpha; inversion occurs before alpha multiplication. Missing backs leave transparent color and zero masks. All sides share one canonical geometry and absolute rounded pixel edges. Long flip reflects slot X; short flip reflects slot Y; artwork is never mirrored or rotated. Offsets affect each corresponding side. Cut paths stay in front coordinates.\n\nSources are EXIF-oriented and ICC-normalized to sRGB using libvips, then Lanczos3 resampled. Imported masks use the artwork's normalized fit/fill transform (normalized full-image coordinates). Extend clamps at trim edges; mirror reflects at trim edges; none clips at trim; scale fits/fills the bleed rectangle and can crop artwork. Source-already-includes-bleed is unsupported because this model has no crop box. Rounded bleed is clipped independently from the canonical cut.\n\nOnly 300/600 DPI, at most 40 megapixels per page; one canvas and one source per step. 1200 DPI is refused. Previews/proofs are reduced resolution and use the exact rendered color canvas. SVG cut files contain only closed paths, no marks. All measured physical alignment and software import scale remain operator checks.\n"
+	readme += "\nImported mask samples are coverage data, not color: EXIF orientation and Lanczos3 resampling apply, but ICC/sRGB tone conversion does not. Artwork and artwork-derived alpha use the shared sRGB normalization pipeline.\n"
+	if err = b.bytes("README.txt", []byte(readme)); err != nil {
+		return err
+	}
+	manifest := struct {
+		Schema      int                    `json:"schema_version"`
+		Draft       bool                   `json:"draft"`
+		Project     model.Project          `json:"snapshot"`
+		Layout      model.LayoutResult     `json:"layout"`
+		Assets      map[string]model.Asset `json:"assets"`
+		PixelWidth  int                    `json:"pixel_width"`
+		PixelHeight int                    `json:"pixel_height"`
+		Warnings    []model.Finding        `json:"findings"`
+		Hashes      map[string]string      `json:"sha256"`
+		Software    string                 `json:"software"`
+		Polarity    string                 `json:"mask_polarity"`
+	}{1, true, p, layout, assets, bounds.Dx(), bounds.Dy(), findings, b.hashes, "Lorebound Print Studio / govips v2.16.0 / libvips " + vips.Version, "0=none,255=full; imported grayscale multiplied by alpha"}
+	data, err := json.MarshalIndent(manifest, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err = b.bytes("manifest.json", data); err != nil {
+		return err
+	}
+	if err = z.Close(); err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	if err = tmp.Sync(); err != nil {
+		return err
+	}
+	if err = tmp.Close(); err != nil {
+		return err
+	}
+	if err = os.Rename(name, outputPath); err != nil {
+		return err
+	}
+	if progress != nil {
+		progress(1, "Draft export complete")
+	}
+	return nil
+}
+func proofJPEG(src image.Image) []byte {
+	w := min(1200, src.Bounds().Dx())
+	h := src.Bounds().Dy() * w / src.Bounds().Dx()
+	out := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			c := sample(src, x*src.Bounds().Dx()/w, y*src.Bounds().Dy()/h, "none")
+			a := uint32(c.A)
+			out.SetRGBA(x, y, color.RGBA{R: uint8((uint32(c.R)*a + 255*(255-a) + 127) / 255), G: uint8((uint32(c.G)*a + 255*(255-a) + 127) / 255), B: uint8((uint32(c.B)*a + 255*(255-a) + 127) / 255), A: 255})
+		}
+	}
+	var b bytes.Buffer
+	jpeg.Encode(&b, out, &jpeg.Options{Quality: 88})
+	return b.Bytes()
+}
+func svgHead(p model.Project) string {
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" width="%.3fmm" height="%.3fmm" viewBox="0 0 %.3f %.3f">`, float64(p.Profile.PageWidth)/1000, float64(p.Profile.PageHeight)/1000, float64(p.Profile.PageWidth)/1000, float64(p.Profile.PageHeight)/1000)
+}
+func cutSVG(p model.Project, s model.Sheet) string {
+	var b strings.Builder
+	b.WriteString(svgHead(p))
+	for _, v := range s.Placements {
+		r := v.Front
+		x, y, w, h, rad := float64(r.X)/1000, float64(r.Y)/1000, float64(r.Width)/1000, float64(r.Height)/1000, float64(p.Geometry.Radius)/1000
+		if rad == 0 {
+			fmt.Fprintf(&b, `<path fill="none" stroke="black" stroke-width="0.1" d="M %.3f %.3f h %.3f v %.3f h %.3f Z"/>`, x, y, w, h, -w)
+		} else {
+			fmt.Fprintf(&b, `<path fill="none" stroke="black" stroke-width="0.1" d="M %.3f %.3f H %.3f A %[5].3f %[5].3f 0 0 1 %[6].3f %[7].3f V %[8].3f A %[5].3f %[5].3f 0 0 1 %[3].3f %[9].3f H %[1].3f A %[5].3f %[5].3f 0 0 1 %[10].3f %[8].3f V %[7].3f A %[5].3f %[5].3f 0 0 1 %[1].3f %[2].3f Z"/>`, x+rad, y, x+w-rad, h, rad, x+w, y+rad, y+h-rad, y+h, x)
+		}
+	}
+	b.WriteString("</svg>")
+	return b.String()
+}
+func calibrationSVG(p model.Project, s model.Sheet, back bool) string {
+	var b strings.Builder
+	b.WriteString(svgHead(p))
+	b.WriteString(`<g fill="none" stroke="black" stroke-width="0.2">`)
+	for i, v := range s.Placements {
+		r := v.Front
+		if back {
+			r = v.Back
+		}
+		x, y := float64(r.X)/1000, float64(r.Y)/1000
+		fmt.Fprintf(&b, `<path d="M %.3f %.3f h 12 l -3 -2 m 3 2 l -3 2 M %.3f %.3f h 6 m -3 -3 v 6"/><rect x="%.3f" y="%.3f" width="10" height="10"/><text x="%.3f" y="%.3f" fill="black" stroke="none" font-size="3">%d %s TOP</text>`, x+5, y+5, x+5, y+15, x+5, y+22, x+5, y+38, i+1, map[bool]string{false: "FRONT", true: "BACK"}[back])
+	}
+	b.WriteString("</g></svg>")
+	return b.String()
+}
+
+// A self-contained PDF with physical MediaBox; JPEG proof pages contain the actual composed artwork.
+func proofPDF(p model.Project, jpgs [][]byte) []byte {
+	var b bytes.Buffer
+	b.WriteString("%PDF-1.4\n")
+	offsets := []int{0}
+	obj := func(n int, data []byte) {
+		offsets = append(offsets, b.Len())
+		fmt.Fprintf(&b, "%d 0 obj\n", n)
+		b.Write(data)
+		b.WriteString("\nendobj\n")
+	}
+	obj(1, []byte("<< /Type /Catalog /Pages 2 0 R >>"))
+	obj(2, []byte("<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>"))
+	w, h := float64(p.Profile.PageWidth)*72/25400, float64(p.Profile.PageHeight)*72/25400
+	for i, jpg := range jpgs {
+		n := 3 + i*3
+		conf, _, _ := image.DecodeConfig(bytes.NewReader(jpg))
+		obj(n, []byte(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.6f %.6f] /Resources << /XObject << /Im %d 0 R >> >> /Contents %d 0 R >>", w, h, n+1, n+2)))
+		data := []byte(fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n", conf.Width, conf.Height, len(jpg)))
+		data = append(data, jpg...)
+		data = append(data, []byte("\nendstream")...)
+		obj(n+1, data)
+		commands := fmt.Sprintf("q %.6f 0 0 %.6f 0 0 cm /Im Do Q\n", w, h)
+		obj(n+2, []byte(fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", len(commands), commands)))
+	}
+	start := b.Len()
+	fmt.Fprintf(&b, "xref\n0 %d\n0000000000 65535 f \n", len(offsets))
+	for _, off := range offsets[1:] {
+		fmt.Fprintf(&b, "%010d 00000 n \n", off)
+	}
+	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets), start)
+	return b.Bytes()
+}

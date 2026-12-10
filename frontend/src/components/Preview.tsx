@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react';
+import { Stage, Layer, Rect, Image as KImage, Text, Line, Group } from 'react-konva';
+import type { Card, LayerKey, Placement, Project, Rect as ModelRect, Sheet, SideKey } from '../lib/model';
+import { previewURL } from '../lib/model';
+import type { Locale } from '../lib/i18n';
+import { text } from '../lib/i18n';
+
+function useAsset(id: string) {
+  const [image, setImage] = useState<HTMLImageElement>();
+  useEffect(() => {
+    setImage(undefined);
+    if (!id) return;
+    const img = new window.Image(); let active = true;
+    img.onload = () => { if (active) setImage(img); };
+    img.src = previewURL(id);
+    return () => { active = false; };
+  }, [id]);
+  return image;
+}
+function Artwork({ id, rect, fit }: { id: string; rect: ModelRect; fit: string }) {
+  const image = useAsset(id);
+  if (!image) return <Rect {...rect} fill="#ecebe5" />;
+  const factor = fit === 'fit' ? Math.min(rect.width / image.width, rect.height / image.height) : Math.max(rect.width / image.width, rect.height / image.height);
+  const width = image.width * factor; const height = image.height * factor;
+  return <Group clipX={rect.x} clipY={rect.y} clipWidth={rect.width} clipHeight={rect.height}><Rect {...rect} fill="#ffffff" /><KImage image={image} x={rect.x + (rect.width - width) / 2} y={rect.y + (rect.height - height) / 2} width={width} height={height} /></Group>;
+}
+function CardShape({ project, card, rect, side, layer, selected, select, guides }: { project: Project; card: Card; rect: ModelRect; side: SideKey; layer: LayerKey; selected?: boolean; select?: () => void; guides: boolean }) {
+  const settings = card[side];
+  const artwork = settings.artwork || (side === 'back' ? project.default_back : '');
+  const id = layer === 'artwork' ? artwork : settings[layer];
+  const mode = layer === 'white' ? settings.white_mode : settings.varnish_mode;
+  const bleed = project.geometry.bleed; const safe = project.geometry.safe;
+  return <Group onClick={select} onTap={select}>
+    {guides && bleed > 0 && <Rect x={rect.x - bleed} y={rect.y - bleed} width={rect.width + bleed * 2} height={rect.height + bleed * 2} stroke="#b57738" strokeWidth={250} dash={[1200, 900]} fill="#c79c6520" />}
+    {layer === 'artwork' || mode === 'imported' ? <Artwork id={id} rect={rect} fit={settings.fit} /> : mode === 'alpha' ? <Artwork id={artwork} rect={rect} fit={settings.fit} /> : <Rect {...rect} fill={mode === 'full' ? '#ffffff' : '#343a3b'} />}
+    <Rect {...rect} cornerRadius={project.geometry.radius} stroke={selected ? '#28635a' : '#4a4b4a'} strokeWidth={selected ? 900 : 180} />
+    {guides && safe > 0 && rect.width > safe * 2 && rect.height > safe * 2 && <Rect x={rect.x + safe} y={rect.y + safe} width={rect.width - safe * 2} height={rect.height - safe * 2} stroke="#348c9a" strokeWidth={220} dash={[1000, 1000]} cornerRadius={Math.max(0, project.geometry.radius - safe)} />}
+  </Group>;
+}
+export default function Preview({ project, sheet, card, side, layer, selected, onSelect, locale, guides = true }: { project: Project; sheet?: Sheet; card?: Card; side: SideKey; layer: LayerKey; selected?: string; onSelect?: (id: string) => void; locale: Locale; guides?: boolean }) {
+  const container = useRef<HTMLDivElement>(null); const [width, setWidth] = useState(600); const [zoom, setZoom] = useState(100);
+  useEffect(() => { if (!container.current) return; const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width)); observer.observe(container.current); return () => observer.disconnect(); }, []);
+  const pageWidth = card ? project.geometry.width + project.geometry.bleed * 2 + 16000 : project.profile.page_width;
+  const pageHeight = card ? project.geometry.height + project.geometry.bleed * 2 + 16000 : project.profile.page_height;
+  const padding = 32; const usableWidth = Math.max(100, Math.min(width - padding * 2, card ? 460 : 720));
+  const scale = usableWidth / pageWidth * zoom / 100;
+  const canvasWidth = pageWidth * scale + padding * 2; const canvasHeight = pageHeight * scale + padding * 2;
+  const ticks = (length: number) => Array.from({ length: Math.floor(length / 10000) + 1 }, (_, index) => index * 10000);
+  const cardRect: ModelRect = { x: 8000 + project.geometry.bleed, y: 8000 + project.geometry.bleed, width: project.geometry.width, height: project.geometry.height };
+  return <div className="preview-shell" ref={container}><div className="preview-tools"><span>{card ? text(locale, 'Dettaglio carta', 'Card detail') : text(locale, 'Coordinate dal motore di impaginazione', 'Backend layout coordinates')}</span><label>{text(locale, 'Zoom', 'Zoom')} <select aria-label="Zoom" value={zoom} onChange={event => setZoom(Number(event.target.value))}>{[75, 100, 125, 150, 200].map(value => <option value={value} key={value}>{value}%</option>)}</select></label></div><div className="canvas-scroll" role="img" aria-label={text(locale, 'Anteprima geometrica: tratteggio oro = abbondanza, azzurro = area sicura. Le maschere sono sorgenti, non prove raster finali.', 'Geometry preview: gold dashed line = bleed, blue = safe area. Masks show sources, not final raster proofs.')}>
+    <Stage width={canvasWidth} height={canvasHeight}><Layer listening={false}>
+      <Rect x={padding} y={padding} width={pageWidth * scale} height={pageHeight * scale} fill="#ffffff" shadowColor="#17221c" shadowBlur={12} shadowOpacity={0.16} shadowOffsetY={3} />
+      {!card && ticks(pageWidth).map(value => <Group key={'x' + value}><Line points={[padding + value * scale, padding - 7, padding + value * scale, padding - 2]} stroke="#777e78" /><Text x={padding + value * scale - 7} y={padding - 22} text={String(value / 1000)} fontSize={9} fill="#737a74" /></Group>)}
+      {!card && ticks(pageHeight).map(value => <Group key={'y' + value}><Line points={[padding - 7, padding + value * scale, padding - 2, padding + value * scale]} stroke="#777e78" /><Text x={1} y={padding + value * scale - 5} text={String(value / 1000)} fontSize={9} fill="#737a74" /></Group>)}
+    </Layer><Layer x={padding} y={padding} scaleX={scale} scaleY={scale}>
+      {!card && <><Rect x={project.profile.margin} y={project.profile.margin} width={Math.max(0, pageWidth - project.profile.margin * 2)} height={Math.max(0, pageHeight - project.profile.margin * 2)} stroke="#a1aba2" strokeWidth={150} dash={[1800, 1000]} />{(project.profile.exclusions || []).map((rect, index) => <Group key={index}><Rect {...rect} fill="#ac39402a" stroke="#ac3940" strokeWidth={220} dash={[1000, 600]} /><Text x={rect.x + 1000} y={rect.y + 1000} text={text(locale, 'ESCLUSIONE', 'EXCLUSION')} fontSize={2000} fill="#ac3940" /></Group>)}</>}
+      {card ? <CardShape project={project} card={card} rect={cardRect} side={side} layer={layer} guides={guides} /> : (sheet?.placements || []).map((placement: Placement) => { const placedCard = project.cards.find(value => value.id === placement.card_id); return placedCard ? <CardShape key={placement.slot + '-' + placement.card_id + '-' + placement.copy} project={project} card={placedCard} rect={placement[side]} side={side} layer={layer} selected={selected === placedCard.id} select={() => onSelect?.(placedCard.id)} guides={guides} /> : null; })}
+    </Layer></Stage>
+  </div><div className="preview-caption"><span><i className="legend bleed" />{text(locale, 'Abbondanza', 'Bleed')}</span><span><i className="legend safe" />{text(locale, 'Area sicura', 'Safe area')}</span><span>{(pageWidth / 1000).toLocaleString(locale)} × {(pageHeight / 1000).toLocaleString(locale)} mm</span></div><p className="fine-print">{text(locale, 'Anteprima di posizione e sorgenti. Abbondanza generata, inversione e composizione delle maschere sono applicate dal server nell’esportazione. Non è una prova colore.', 'Position and source preview. Generated bleed, inversion and mask composition are applied server-side during export. This is not a color proof.')}</p></div>;
+}
