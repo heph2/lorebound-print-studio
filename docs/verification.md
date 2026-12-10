@@ -95,3 +95,10 @@ Wordmark e simbolo sono stati confrontati con i file ufficiali dello storefront 
 
 Verificati wordmark caricati, favicon ufficiale, modalità chiara/scura e assenza di errori browser. Screenshot aggiornati: [Impostazioni a 1200 DPI, chiaro](screenshots/settings-1200-light.png) · [scuro](screenshots/settings-1200-dark.png).
 
+
+## Guida multistrato e riferimento Cameo
+
+Verificati `TestDraftBundle`, controllo Astro/TypeScript (zero errori/warning), build Docker e avvio healthy. Nell’app reale è stata aperta la sezione **Come si stampano i layer?** dell’editor carte, verificata anche in inglese e senza errori browser. Un nuovo export è stato generato e scaricato; il suo `README.txt` contiene la procedura per canali, la distinzione tra copertura/passate/densità, il riferimento a Print by grayscale di xTool Studio 1.11 e l’avvertenza sui target di misura.
+
+Le fonti ufficiali citate nel README e in `hardware.md` documentano la funzione del software, non una prova della stampante dell’operatore. Nessun test fisico eseguito. Per i crocini esatti restano necessari PDF A4 con soli crocini, screenshot delle impostazioni e zone di esclusione del template reale; nessuna dimensione è stata ricavata per approssimazione da un’immagine del manuale.
+

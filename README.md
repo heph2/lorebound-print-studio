@@ -51,6 +51,43 @@ Cambiano i pixel, **non** le dimensioni delle carte, i millimetri del foglio o l
 Il limite è **150 megapixel per canvas**: A4 a 1200 DPI rientra, ma formati personalizzati più grandi possono essere rifiutati. Nessun ridimensionamento o abbassamento automatico dei DPI. Per lavorare a 1200 DPI usa la configurazione Docker fornita, con limite RAM 2 GiB e heap Go gestito tramite `GOMEMLIMIT=1GiB`.
 
 
+## Stampare più layer della stessa carta
+
+I layer non sono carte da sovrapporre né il numero di passate della stampante. Sono **canali di inchiostro sulla stessa superficie**, con la stessa geometria.
+
+| File per il fronte | Funzione |
+| --- | --- |
+| `front-white.png` | Dove depositare il bianco di sotto-base |
+| `front-color.png` | Illustrazione a colori |
+| `front-varnish.png` | Dove depositare la vernice di finitura |
+
+Per il retro valgono gli equivalenti `back-*.png`. `Quantità` nell’app aumenta le copie della carta sul foglio, non gli strati di inchiostro.
+
+### Preparare le maschere nell’app
+
+In **Carte**, scegli Fronte o Retro e imposta separatamente Bianco e Vernice:
+
+- **Vuota**: nessun inchiostro di quel canale. Utile per lasciare scoperto il foil o non applicare vernice.
+- **Piena**: copertura massima dell’intera sagoma con bleed. Un bianco pieno non è adatto se vuoi conservare il riflesso del foil in quelle zone.
+- **Dall’alfa dell’illustrazione**: copre le parti non trasparenti dell’artwork. **Non riconosce automaticamente le zone da rendere opache**: un PNG rettangolare completamente opaco produce bianco su tutto il rettangolo.
+- **Maschera importata**: usa un’immagine di copertura selettiva; nero = niente, bianco = massimo, grigi = valori intermedi. Per esempio bianco sui testi da rendere opachi, nero sulle zone dove vuoi mantenere il foil. La vernice ha una maschera indipendente.
+
+### Passaggio in xTool Studio
+
+La [documentazione ufficiale di xTool Studio Desktop 1.11](https://support.xtool.com/article/4157) descrive **Print by grayscale** per bitmap stampate con solo bianco o solo vernice: pixel più chiari ricevono più inchiostro, nero e trasparenza non ne ricevono. Questo corrisponde alla polarità dei nostri PNG. La versione installata e i risultati sul materiale reale restano da verificare.
+
+Per un **provino di carta foil osservata dal lato stampato**:
+
+1. Importa i canali dello stesso lato nello stesso riferimento XY e alla dimensione fisica del foglio indicata nel manifest, per esempio 210×297 mm. Non ritagliare bordi, non applicare auto-fit/Smart Mask separatamente e non riallineare ogni file a occhio.
+2. Usa la maschera bianco per una lavorazione di solo bianco con **Print by grayscale**, non come normale immagine RGB.
+3. Usa il file colore per l’illustrazione. Non aggiungere inconsapevolmente una sotto-base automatica **White+Color** se hai già predisposto un bianco selettivo: potrebbe coprire anche le aree foil che intendevi lasciare scoperte.
+4. Usa la maschera vernice per una lavorazione di sola vernice con **Print by grayscale**, se desiderata.
+5. Se procedi con job separati, mantieni il foglio fissato e gli stessi riferimenti tra bianco → colore → vernice. Se usi una modalità combinata, verifica l’ordine e l’uso della maschera personalizzata nella versione reale del software: l’app non invia automaticamente un job multicanale a Omni.
+
+**Numero di passate e densità di inchiostro si impostano in xTool Studio.** Non sono la copertura della maschera e non si controllano duplicando le carte. Più bianco o vernice cambia opacità, spessore e finitura: fai un provino prima di produrre. Una stampa vista attraverso un supporto trasparente può richiedere un ordine diverso.
+
+I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. Per quelli esatti attendiamo il template PDF reale di Silhouette Studio; non sostituirli con i target generici.
+
 ## ZIP di importazione
 
 ```text
