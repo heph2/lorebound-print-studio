@@ -76,3 +76,14 @@ Prima di aggiornare: backup volume, `git pull`, `docker compose up -d --build`. 
 Originali conservati byte-per-byte, ICC incluso. Preview e artwork esportati vengono orientati EXIF e convertiti in sRGB tramite libvips; nessuna conversione CMYK arbitraria. Le maschere importate sono dati di copertura, quindi non ricevono trasformazioni ICC di tono. TIFF/WebP vengono trattati come immagini singole, non come collezioni multipagina/animate.
 
 Una sola esportazione attiva, quattro in coda, due preview concorrenti; canvas limitato a 40 MP e sorgente a 50 MP. I PNG sono processati per layer, non tutti i fogli in memoria. 1200 DPI richiede una futura strategia di memoria e non è attualmente disponibile. Nessun garbage collector automatico cancella i tuoi originali o le revisioni: controlla lo spazio del volume.
+
+## Primo artefatto verificato
+
+La prima CI è passata e il download anonimo dell’immagine è stato verificato. Per usare esattamente quell’artefatto invece del tag mobile `latest`:
+
+```sh
+docker pull ghcr.io/heph2/lorebound-print-studio@sha256:77ab1f57bf2ba06b328045e8324c28cc3d38fea6f00c00c65f80b74210c2453e
+```
+
+Il digest corrisponde al codice `0748b61`. Le modifiche successive a sola documentazione non cambiano l’immagine. Non è stato effettuato un deploy su dominio pubblico: l’esempio Caddy richiede ancora DNS e credenziali operativi.
+

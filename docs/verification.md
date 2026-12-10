@@ -61,3 +61,10 @@ Non sostituisce una suite Playwright permanente, golden image estese, prove su a
 `npm audit` ha segnalato quattro voci moderate nella catena di build Astro/SVGO/css-select/css-what. Non sono incluse nel container runtime (nessun server Node); SVG/CSS non fidati non entrano nel build e gli upload SVG sono rifiutati. Non è stato applicato il downgrade maggiore proposto da `npm audit fix --force`. Aggiornamento compatibile tracciato in [HEP-26](https://linear.app/heph2/issue/HEP-26).
 
 Crocini reali, scala/origine dentro Silhouette Studio, lettura foil, duplex fisico, accuratezza del taglio e import canali Omni restano **non verificati**. Vedi [hardware.md](hardware.md), HEP-23 e HEP-24.
+
+## CI e immagine distribuita
+
+La [prima CI GitHub](https://github.com/heph2/lorebound-print-studio/actions/runs/48526965151) sul codice `0748b61` ha concluso con successo sia `verify` sia `publish`. Il pull da GHCR con configurazione Docker vuota e senza credenziali è riuscito: l’immagine è pubblicamente scaricabile.
+
+Immagine verificata: `ghcr.io/heph2/lorebound-print-studio@sha256:77ab1f57bf2ba06b328045e8324c28cc3d38fea6f00c00c65f80b74210c2453e`.
+
