@@ -147,7 +147,14 @@ func (s *Server) Handler() http.Handler {
 			fail(w, 403, "invalid_host", "host is not allowed; configure APP_ORIGIN for reverse-proxy hosting")
 			return
 		}
-		if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		isAPI := r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/")
+		// Access returns the browser from another site. Only a safe top-level
+		// document navigation may cross that boundary, never API requests.
+		documentNavigation := !isAPI &&
+			(r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			r.Header.Get("Sec-Fetch-Mode") == "navigate" &&
+			r.Header.Get("Sec-Fetch-Dest") == "document"
+		if r.Header.Get("Sec-Fetch-Site") == "cross-site" && !documentNavigation {
 			fail(w, 403, "cross_origin", "cross-site requests disabled")
 			return
 		}
@@ -161,7 +168,7 @@ func (s *Server) Handler() http.Handler {
 				return
 			}
 		}
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if isAPI {
 			w.Header().Set("Cache-Control", "no-store")
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxUpload)

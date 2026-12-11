@@ -6,6 +6,8 @@ Raster contract: integer `dpi` 72–1200 inclusive; shared `engine.ValidateRaste
 
 Registration contract: optional `Profile.registration` is an immutable built-in reference ID, not an uploaded path or a hardware certification. Empty means no marks. `silhouette-a4-87c56d0e-v1` requires page dimensions 210016×297011 µm; saves, layout and export reject an unknown reference or mismatched page. Front-only opaque raster patches have fixed page coordinates; white covers their entire rectangle and varnish is zero. Layout reserves their rectangles plus front bleed, independently of artwork offsets; user exclusions still apply to both sides. Studio shaded areas are unknown, never inferred. ZIP `registration/` preserves source PDF, source crops and extraction metadata; `manifest.registration_reference` records provenance while `draft` remains true.
 
+Request security: Host and Origin checks apply to every request. Fetch Metadata rejects cross-site requests except safe top-level `GET`/`HEAD` navigations to non-API documents (`Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`), so external authentication redirects and normal links can open the app. Cross-site API requests, mutations, fetches and embedded frames remain rejected; navigation metadata never authorizes API access.
+
 ## HTTP
 JSON errors `{code,message,field?}`. Successful JSON is the object/array directly (no envelope).
 - `GET /api/health` → `{status:"ok",version:"..."}`.
