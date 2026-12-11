@@ -7,6 +7,7 @@ dev:
 build:
 	docker compose build
 test:
+	python3 -m unittest discover -s cli/tests
 	docker build --target toolchain -t $(TOOLS_IMAGE) .
 	docker run --rm -v "$(CURDIR):/workspace" -v lorebound-go-cache:/go/pkg/mod -v lorebound-go-build:/root/.cache/go-build $(TOOLS_IMAGE) go test ./...
 	docker run --rm --user "$$(id -u):$$(id -g)" -e HOME=/tmp -v "$(CURDIR)/frontend:/workspace" -w /workspace $(NODE_IMAGE) sh -c 'npm ci && npm run check'

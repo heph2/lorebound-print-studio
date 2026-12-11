@@ -17,6 +17,30 @@ L’immagine contiene Go, frontend statico e libvips runtime. Esegue come UID/GI
 
 Il volume Compose `studio-data` contiene `studio.db`, WAL, `assets/` ed `exports/`. Con il nome directory predefinito Docker lo chiama `lorebound-print-studio_studio-data`. Se cambi nome progetto Compose, cambia anche il nome del volume. I bind mount personalizzati devono essere scrivibili da UID 10001.
 
+## Deploy attivo: studio.lorebound.shop
+
+Dal 11 dicembre 2026 il servizio è disponibile su **https://studio.lorebound.shop**, su Gengar (OCI, NixOS ARM64, 2 CPU / 12 GB RAM).
+
+- Cloudflare Access usa One-time PIN e una allowlist di indirizzi, con sessione di 24 ore. Gli utenti autorizzati condividono tutto lo Studio; non c’è multi-tenancy.
+- Il DNS proxied è un CNAME verso un tunnel dedicato. Il connettore `cloudflared` verifica il JWT Access con team e audience dell’applicazione prima di inoltrare richieste a `127.0.0.1:8081`. Nessuna nuova porta pubblica; il Caddy/API del negozio non è stato modificato.
+- `infra/hosts/gengar/studio.nix` gestisce `lorebound-studio-stack` e `lorebound-studio-tunnel`. Le credenziali del tunnel sono cifrate con agenix e caricate con `LoadCredential`, non inserite in chiaro nel Nix store.
+- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:36d04193ff044e721799b914860665a7dbab3544a4c2d0ff5b15593d0f50ec48`, sorgente `6dfda43`. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
+- Il record DNS è dichiarato in `infra/terraform/cloudflare/studio.tf` e importato nello stato OpenTofu esistente. App Access, allowlist e metodo email si gestiscono nella dashboard Zero Trust, applicazione **Lorebound Print Studio**.
+
+Operazioni sul server, con SSH autorizzato:
+
+```sh
+ssh gengar 'systemctl status lorebound-studio-stack lorebound-studio-tunnel'
+ssh gengar 'journalctl -u lorebound-studio-stack -u lorebound-studio-tunnel -n 50'
+ssh gengar 'curl -fsS http://127.0.0.1:8081/api/health'
+```
+
+Aggiornamento: verifica la CI, cambia il digest in `studio-compose.yaml`, esegui il backup e applica il flake Gengar seguendo il workflow di `infra`. Non usare il restart del vecchio `lorebound-stack`: quello gestisce il negozio, non Studio.
+
+Primo backup completo eseguito a servizio Studio fermo, con copia fuori dalla VM in `~/.local/share/lorebound-studio/backups/` sulla workstation; verificata l’integrità SQLite dopo estrazione. Copia server in `/var/backups/lorebound-studio/`, permessi 0600. **Non è stata configurata una pianificazione automatica off-host**: ripeti il backup prima di aggiornamenti e dopo lavoro importante. Per un backup completo usa il volume con il nome esplicito sopra, non il volume del Compose locale.
+
+La regola SSH aggiunta per il deploy consentiva solo l’IP corrente della workstation e viene rimossa al termine. Il traffico web continua sul tunnel. L’autenticazione macchina della [CLI](cli.md) è stata rimandata; il dominio non ha policy di bypass.
+
 ## Hosting con Caddy sull’host
 
 1. Configura DNS e firewall per HTTPS, non per la porta 8080.
@@ -85,5 +109,5 @@ La prima CI è passata e il download anonimo dell’immagine è stato verificato
 docker pull ghcr.io/heph2/lorebound-print-studio@sha256:77ab1f57bf2ba06b328045e8324c28cc3d38fea6f00c00c65f80b74210c2453e
 ```
 
-Il digest corrisponde al codice `0748b61`. Le modifiche successive a sola documentazione non cambiano l’immagine. Non è stato effettuato un deploy su dominio pubblico: l’esempio Caddy richiede ancora DNS e credenziali operativi.
+Questo è un artefatto storico del codice `0748b61`, solo AMD64. Il deploy pubblico attuale usa il digest multiarch indicato nella sezione dedicata sopra; l’esempio Caddy è un’alternativa generica, non il percorso attivo su Gengar.
 

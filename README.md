@@ -25,6 +25,33 @@ make stop      # ferma senza cancellare i dati
 
 Per cambiare porta: `PORT=8081 docker compose up --build`. Per l’hosting leggi [deploy e backup](docs/deployment.md); frontend statico da solo non basta: serve il backend con disco persistente.
 
+### Servizio online
+
+**https://studio.lorebound.shop** è ospitato su Gengar (OCI ARM64). Cloudflare Access richiede un codice inviato a uno degli indirizzi autorizzati. **Tutti gli utenti autorizzati condividono progetti e libreria**: non ci sono spazi personali o ruoli applicativi.
+
+Il backend è raggiungibile soltanto su loopback; Cloudflare Tunnel controlla firma e audience del token Access prima di inoltrare le richieste. Configurazione NixOS, immagine fissata per digest e volume persistente sono gestiti nel repository `infra`, sotto `hosts/gengar/studio.nix`. Il negozio/API Lorebound esistente resta separato. I progetti della workstation non vengono trasferiti automaticamente: usa backup e ripristino.
+
+### CLI locale
+
+È disponibile **`cli/lbstudio.py`**, Python 3.10+ senza dipendenze esterne; sulla workstation è installato anche il comando **`lbstudio`**.
+
+```sh
+lbstudio --help
+lbstudio --url http://localhost:8088 health
+lbstudio --url http://localhost:8088 projects list
+```
+
+La CLI gestisce progetti, artwork/import ZIP, DPI e riferimento crocini, layout/preflight, export con avanzamento SSE, download, backup e ripristino. Il comando `api` copre anche gli altri endpoint. [Comandi e autenticazione](docs/cli.md).
+
+Per operare sul server senza una credenziale macchina, usa un forwarding SSH autorizzato:
+
+```sh
+ssh -N -L 18081:127.0.0.1:8081 gengar
+lbstudio --url http://127.0.0.1:18081 projects list
+```
+
+Il forwarding richiede che OCI consenta SSH dal tuo IP. L’apertura temporanea usata per il deploy viene rimossa; non è un accesso pubblico al backend. La credenziale Cloudflare dedicata alla CLI è stata rimandata: il dominio pubblico resta protetto, senza bypass.
+
 ## Flusso
 
 1. Crea un progetto; carica i tuoi PNG/JPEG/WebP/TIFF oppure l’esempio geometrico originale incluso nell’app.

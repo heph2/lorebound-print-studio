@@ -128,3 +128,17 @@ Un controllo temporaneo indipendente ha scaricato il pacchetto, rasterizzato il 
 Screenshot reali: [selettore e dimensioni fisse](screenshots/cameo-reference-settings.png) · [foglio con crocini originali](screenshots/cameo-reference-sheets.png).
 
 Restano mancanti screenshot delle zone tratteggiate/impostazioni Studio e prove fisiche di sensore, import SVG, taglio e duplex. Il profilo rimane `verified:false`, l’export `draft:true`. Le sezioni precedenti documentano gli incrementi storici prima della ricezione di questo PDF.
+
+## Pubblicazione OCI e CLI — 11 dicembre 2026
+
+La [CI 48844935882](https://github.com/heph2/lorebound-print-studio/actions/runs/48844935882) ha completato test Go, controlli frontend, build native AMD64/ARM64 e pubblicazione del manifest multiarch. Verificato il manifest `sha256:36d04193ff044e721799b914860665a7dbab3544a4c2d0ff5b15593d0f50ec48`, sorgente `6dfda43`, e il pull effettivo su Gengar ARM64.
+
+Il flake NixOS Gengar è stato valutato, costruito sull’host e attivato. Il confronto delle closure mostrava soltanto aggiunte di Studio, credenziali cifrate e cloudflared: nessuna modifica al vecchio stack/Caddy. Dopo l’attivazione entrambi i nuovi servizi erano attivi, il container healthy su `127.0.0.1:8081` e `/api/health` rispondeva `ok`. Il backend del negozio, PostgreSQL e Redis sono rimasti healthy con la stessa precedente uptime; `api.lorebound.shop/health` rispondeva `OK`.
+
+Creati applicazione Access, allowlist dei tre indirizzi richiesti, login One-time PIN e tunnel dedicato con controllo JWT/audience all’origine. Nessuna policy bypass e nessuna nuova porta web pubblica. Il DNS CNAME è stato importato nello stato OpenTofu esistente. Cloudflare riporta il tunnel `healthy`; richieste anonime a Studio/API vengono redirette al login Access. Nel browser reale verificata visivamente la pagina email “Log in to Lorebound Print Studio”. Invio e ricezione del codice email e sessione interattiva autorizzata non sono stati automatizzati.
+
+CLI esercitata come programma locale contro l’istanza ARM via forwarding SSH: health, creazione progetto, nove campioni, selezione riferimento/DPI, layout da sei slot, export SSE completato e ZIP scaricato, backup/ripristino con nuovo ID, chiamata API generica. Un aggiornamento con revisione superata è stato rifiutato senza cambiare il valore più recente. I due progetti di verifica sono stati archiviati. I test permanenti CLI passano: redirect senza propagare credenziali e download troncato senza corrompere il file precedente; corretta anche la chiusura delle risposte HTTP di errore.
+
+Eseguito backup completo a servizio Studio fermo, copiato fuori dalla VM (536.382 byte), estratto in directory temporanea e verificato con `PRAGMA integrity_check = ok`. Dopo il riavvio le revisioni e il riferimento dei progetti risultavano conservati. I backup sono privati e fuori da Git; non è stata impostata una pianificazione automatica off-host.
+
+La credenziale macchina Cloudflare per la CLI è stata esplicitamente rimandata. Non è stato creato alcun service token o bypass: la CLI è verificata sull’API tramite SSH, non con autenticazione macchina sul dominio pubblico.
