@@ -1,0 +1,30 @@
+{
+  "id": "silhouette-a4-87c56d0e-v1",
+  "name": "Silhouette · A4 · riferimento PDF",
+  "page_width": 210016,
+  "page_height": 297011,
+  "source_sha256": "87c56d0e4cdb1d285e149448cd451a525185bcf27d5043eb7bea18c56b641ced",
+  "source_filename": "cameo-a5-marks.pdf",
+  "media_box_points": [0, 0, 595.32001, 841.92004],
+  "hardware_verified": false,
+  "exclusion_zones_verified": false,
+  "side": "front",
+  "marks": [
+    {"file": "top-left.png", "rect": {"x": 14904, "y": 14903, "width": 6775, "height": 6774}},
+    {"file": "top-right.png", "rect": {"x": 173429, "y": 14903, "width": 21679, "height": 21678}},
+    {"file": "bottom-left.png", "rect": {"x": 14904, "y": 260429, "width": 21679, "height": 21678}}
+  ],
+  "extraction": {
+    "method": "Lossless RGB PNG crops of the PDF's decoded JPEG images; original compression artifacts preserved. Physical coordinates from the PDF image transforms, rounded once to integer micrometres. No vector reconstruction.",
+    "outer_transform": [0.75, 0, 0, -0.75, 0, 841.920044],
+    "images": [
+      {"name": "Image1", "width": 5399, "height": 4855, "transform": [864, 0, 0, -776.907898, 0, 776.907898]},
+      {"name": "Image2", "width": 5399, "height": 2344, "transform": [864, 0, 0, -375.092102, 0, 1152]}
+    ],
+    "crops_pixels": [
+      {"file": "top-left.png", "image": "Image1", "box": [352, 352, 512, 512]},
+      {"file": "top-right.png", "image": "Image1", "box": [4096, 352, 4608, 864]},
+      {"file": "bottom-left.png", "image": "Image2", "box": [352, 1296, 864, 1808]}
+    ]
+  }
+}

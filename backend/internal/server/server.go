@@ -23,6 +23,7 @@ import (
 	"github.com/heph2/lorebound-print-studio/backend/internal/engine"
 	"github.com/heph2/lorebound-print-studio/backend/internal/importer"
 	"github.com/heph2/lorebound-print-studio/backend/internal/model"
+	"github.com/heph2/lorebound-print-studio/backend/internal/registration"
 )
 
 const Version = "0.1.0"
@@ -121,6 +122,10 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("POST /api/assets", s.assets)
 	m.HandleFunc("GET /api/assets/{id}", s.asset)
 	m.HandleFunc("GET /api/assets/{id}/preview", s.assetPreview)
+	m.HandleFunc("GET /api/registration-profiles", func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, http.StatusOK, registration.Catalog())
+	})
+	m.HandleFunc("GET /api/registration-profiles/{id}/{file}", s.registrationFile)
 	m.HandleFunc("POST /api/layout", s.layout)
 	m.HandleFunc("POST /api/preflight", s.preflight)
 	m.HandleFunc("POST /api/exports", s.export)

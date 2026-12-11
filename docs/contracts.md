@@ -4,6 +4,8 @@ The handoff is in `lorebound-handoff/`. The runnable first milestone is the hard
 
 Raster contract: integer `dpi` 72–1200 inclusive; shared `engine.ValidateRaster(Project)` checks saves, preflight and export. Canvas edges are `round(um*dpi/25400)` and their product is capped at 150,000,000 pixels, including rounding; source/resampled images remain capped at 50 MP. Physical geometry and cut paths are DPI-independent. Runtime Docker uses `GOMEMLIMIT=1GiB` within the 2 GiB container limit.
 
+Registration contract: optional `Profile.registration` is an immutable built-in reference ID, not an uploaded path or a hardware certification. Empty means no marks. `silhouette-a4-87c56d0e-v1` requires page dimensions 210016×297011 µm; saves, layout and export reject an unknown reference or mismatched page. Front-only opaque raster patches have fixed page coordinates; white covers their entire rectangle and varnish is zero. Layout reserves their rectangles plus front bleed, independently of artwork offsets; user exclusions still apply to both sides. Studio shaded areas are unknown, never inferred. ZIP `registration/` preserves source PDF, source crops and extraction metadata; `manifest.registration_reference` records provenance while `draft` remains true.
+
 ## HTTP
 JSON errors `{code,message,field?}`. Successful JSON is the object/array directly (no envelope).
 - `GET /api/health` → `{status:"ok",version:"..."}`.
@@ -11,6 +13,8 @@ JSON errors `{code,message,field?}`. Successful JSON is the object/array directl
 - `GET /api/projects/{id}` → Project. `PATCH /api/projects/{id}` accepts **full Project** including revision, optimistic conflict 409; response updated Project. `DELETE` archives.
 - `POST /api/projects/{id}/duplicate` → Project.
 - `GET /api/assets` → Asset[]. `POST /api/assets` multipart field `files`, supported PNG/JPEG/WebP/TIFF → Asset[]. Content hash is asset ID. `GET /api/assets/{id}` original bytes; `GET /api/assets/{id}/preview` normalized PNG.
+- `GET /api/registration-profiles` → measured reference metadata array: ID/name, physical page, original PDF SHA-256/filename/MediaBox, side, hardware/exclusion verification flags, and `marks:[{file,rect}]`.
+- `GET /api/registration-profiles/{id}/{file}` → original `reference.pdf` or a catalog-listed PNG patch. Exact allowlist; arbitrary files, metadata paths and unknown IDs return 404.
 - `POST /api/projects/{id}/imports` multipart `files` (images and/or ZIP), query `revision=N` REQUIRED → `{project:Project,assets:Asset[],warnings:string[]}`. ZIP naming `name.front.png`, `name.back.png`, `name.front.white.png`, `name.back.varnish.png`; plain images fronts; natural sort. Repeated distinct filename mappings or unpaired layers error, not guesses. Duplicates by hash reused. Manifest `{cards:[{id?,name?,quantity?,front:{artwork,white?,varnish?},back?:{artwork?,white?,varnish?}}]}` where paths are relative archive names.
 - `POST /api/layout` full Project → LayoutResult (not persisted).
 - `POST /api/preflight` full Project → Finding[].

@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"github.com/heph2/lorebound-print-studio/backend/internal/model"
+	"github.com/heph2/lorebound-print-studio/backend/internal/registration"
 	"math"
 )
 
@@ -15,6 +16,9 @@ const (
 // ValidateRaster bounds allocation using the same rounded edges as rendering.
 // Check DPI and physical dimensions before converting either dimension to pixels.
 func ValidateRaster(p model.Project) error {
+	if err := validateRegistration(p.Profile); err != nil {
+		return err
+	}
 	if p.DPI < MinDPI || p.DPI > MaxDPI {
 		return fmt.Errorf("DPI must be an integer from %d to %d", MinDPI, MaxDPI)
 	}
@@ -56,9 +60,36 @@ func allowed(r model.Rect, p model.Profile) bool {
 	return true
 }
 
+func validateRegistration(p model.Profile) error {
+	if p.Registration == "" {
+		return nil
+	}
+	ref, ok := registration.Lookup(p.Registration)
+	if !ok {
+		return fmt.Errorf("unknown registration reference %q", p.Registration)
+	}
+	if p.PageWidth != ref.PageWidth || p.PageHeight != ref.PageHeight {
+		return fmt.Errorf("registration reference requires immutable page dimensions %dx%d micrometres", ref.PageWidth, ref.PageHeight)
+	}
+	return nil
+}
+
+func allowedRegistration(r model.Rect, ref registration.Profile) bool {
+	for _, mark := range ref.Marks {
+		if intersects(r, mark.Rect) {
+			return false
+		}
+	}
+	return true
+}
+
 // Layout keeps cut dimensions canonical. Slots reserve independent bleed on all sides.
 func Layout(p model.Project) (model.LayoutResult, error) {
 	r := model.LayoutResult{Sheets: []model.Sheet{}}
+	if err := validateRegistration(p.Profile); err != nil {
+		return r, err
+	}
+	ref, _ := registration.Lookup(p.Profile.Registration)
 	g, pr := p.Geometry, p.Profile
 	if g.Width <= 0 || g.Height <= 0 || g.Width > 1000000 || g.Height > 1000000 || g.Bleed < 0 || g.Bleed > 50000 || g.Radius < 0 || g.Radius > min(g.Width, g.Height)/2 || g.Safe < 0 || g.Safe > min(g.Width, g.Height)/2 {
 		return r, fmt.Errorf("invalid card geometry")
@@ -94,7 +125,7 @@ func Layout(p model.Project) (model.LayoutResult, error) {
 			f.Y += p.FrontOffset.Y
 			b.X += p.BackOffset.X
 			b.Y += p.BackOffset.Y
-			if allowed(outer(f, g.Bleed), pr) && allowed(outer(b, g.Bleed), pr) {
+			if allowed(outer(f, g.Bleed), pr) && allowed(outer(b, g.Bleed), pr) && allowedRegistration(outer(f, g.Bleed), ref) {
 				slots = append(slots, model.Placement{Slot: y*r.Columns + x, Front: f, Back: b})
 			}
 		}
@@ -167,6 +198,16 @@ func Preflight(p model.Project, assets map[string]model.Asset) []model.Finding {
 		add(code, "error", err.Error(), "", field)
 	}
 	add("draft", "warning", "Draft only: hardware registration, cutting and duplex alignment are not physically verified.", "", "profile")
+	if p.Profile.Registration == "" {
+		add("no_registration", "warning", "No printer/cutter registration marks are included.", "", "profile.registration")
+	} else if ref, ok := registration.Lookup(p.Profile.Registration); ok {
+		if !ref.HardwareVerified {
+			add("registration_hardware", "warning", "Reference patches are included, but hardware registration and cutting are not physically verified.", "", "profile.registration")
+		}
+		if !ref.ExclusionZonesVerified {
+			add("registration_exclusions", "warning", "Silhouette Studio shaded exclusion zones are not verified or inferred; only the measured marker patches and custom exclusions are reserved.", "", "profile.registration")
+		}
+	}
 	if len(p.Cards) == 0 {
 		add("empty", "error", "Project has no cards.", "", "cards")
 	}

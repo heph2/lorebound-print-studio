@@ -4,7 +4,7 @@ export interface Point { x: number; y: number }
 export interface Geometry { width: number; height: number; radius: number; bleed: number; safe: number }
 export interface Side { artwork: string; white: string; varnish: string; fit: string; bleed_mode: string; white_mode: string; varnish_mode: string; white_invert: boolean; varnish_invert: boolean }
 export interface Card { id: string; name: string; quantity: number; front: Side; back: Side }
-export interface Profile { id: string; name: string; version: number; page_width: number; page_height: number; margin: number; gap: number; exclusions: Rect[]; verified: boolean; reference_asset: string; notes: string }
+export interface Profile { id: string; name: string; version: number; page_width: number; page_height: number; margin: number; gap: number; exclusions: Rect[]; verified: boolean; reference_asset: string; notes: string; registration?: string }
 export interface Project { id: string; name: string; revision: number; archived: boolean; created_at: string; updated_at: string; default_back: string; geometry: Geometry; profile: Profile; dpi: number; flip: string; front_offset: Point; back_offset: Point; cards: Card[] }
 export interface Asset { id: string; name: string; mime: string; width: number; height: number; size: number; hash: string }
 export interface Placement { card_id: string; copy: number; slot: number; front: Rect; back: Rect }

@@ -102,3 +102,29 @@ Verificati `TestDraftBundle`, controllo Astro/TypeScript (zero errori/warning), 
 
 Le fonti ufficiali citate nel README e in `hardware.md` documentano la funzione del software, non una prova della stampante dell’operatore. Nessun test fisico eseguito. Per i crocini esatti restano necessari PDF A4 con soli crocini, screenshot delle impostazioni e zone di esclusione del template reale; nessuna dimensione è stata ricavata per approssimazione da un’immagine del manuale.
 
+
+## Crocini dal PDF reale — 11 dicembre 2026
+
+Ricevuto `cameo-a5-marks.pdf`, SHA-256 `87c56d0e4cdb1d285e149448cd451a525185bcf27d5043eb7bea18c56b641ced`: pagina A4 effettiva 210,015670×297,010681 mm. Analizzato con pypdf; contiene due JPEG, non vettori. Ritagli PNG conservano i pixel RGB decodificati; trasformazioni e crop sono nel profilo versionato, insieme al PDF originale.
+
+Verificati `go test ./internal/registration ./internal/engine ./internal/server`, controllo Astro/TypeScript senza errori/warning, build Docker e container healthy sulla porta 8088. Le regressioni coprono selezione sconosciuta/formato incompatibile, collisioni del bleed, quantità e paginazione, esclusioni fronte/retro distinte, patch fisse rispetto agli offset, canali e bordi a 72/300/450/600/900/1200 DPI, provenienza nel pacchetto e allowlist dei file pubblici.
+
+Nell’app reale, Chromium gestito: creato progetto con nove esempi; impostati 300 DPI, selezionato riferimento, verificato blocco dimensioni. Rimozione del riferimento rende nuovamente modificabile il formato; riselezione ripristina quello del PDF. Controlli italiani/inglesi, anteprima dei tre canali e fronte/retro esercitati. Il layout mostra sei slot e due fogli, senza ridurre le carte. Export avviato dall’interfaccia, completato via SSE; guida finale di esportazione verificata dopo il deploy. Nessun errore browser osservato.
+
+Un controllo temporaneo indipendente ha scaricato il pacchetto, rasterizzato il PDF originale con PyMuPDF e confrontato i crocini a soglia 128: tutti i bordi differiscono al massimo di **un pixel a 300 DPI**; nessuna differenza di forma si estende oltre un pixel dal riferimento. Questo misura il ricampionamento raster, non la precisione della macchina; non è una promessa di identità pixel-per-pixel fra motori PDF diversi.
+
+| Proprietà | Risultato osservato |
+| --- | --- |
+| Fogli / copie | 2 / 6 + 3 |
+| PNG allineati | 12, tutti 2481×3508 px a 300 DPI |
+| Patch fronte-colore | Opache, forme originali alla posizione del riferimento |
+| Patch fronte-bianco / vernice | Intera patch 255 / 0 |
+| Retro del progetto di prova, senza artwork | Colore trasparente, maschere a zero; nessun crocino aggiunto |
+| Hash manifest | 28 SHA-256 verificati |
+| PDF di riferimento nel ZIP | Identico byte-per-byte a quello fornito |
+| File API sconosciuti e metadata non pubblici | HTTP 404 |
+| Layout con ID sconosciuto o formato modificato | HTTP 400 |
+
+Screenshot reali: [selettore e dimensioni fisse](screenshots/cameo-reference-settings.png) · [foglio con crocini originali](screenshots/cameo-reference-sheets.png).
+
+Restano mancanti screenshot delle zone tratteggiate/impostazioni Studio e prove fisiche di sensore, import SVG, taglio e duplex. Il profilo rimane `verified:false`, l’export `draft:true`. Le sezioni precedenti documentano gli incrementi storici prima della ricezione di questo PDF.

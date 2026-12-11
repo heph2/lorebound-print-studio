@@ -2,7 +2,7 @@
 
 Preparazione locale di fogli di carte personalizzate: importazione, retro predefinito e override, maschere bianco/vernice, bleed, impaginazione duplex ed export allineati. Go + SQLite + libvips, interfaccia Astro/React/Konva. Nessun servizio cloud o CDN richiesto durante l’uso.
 
-**Solo bozze: il workflow fisico Cameo 5 / Omni O1 non è ancora verificato.** Non vengono generati crocini proprietari né inviati comandi alle macchine. I file esportati sono asset di interscambio, non job macchina certificati.
+**Solo bozze: il workflow fisico Cameo 5 / Omni O1 non è ancora verificato.** È disponibile un profilo con i crocini estratti dal PDF reale di Silhouette Studio fornito dall’operatore; non sono inventati dal nome della macchina. Nessun comando viene inviato alle macchine e i file non sono job certificati.
 
 ## Avvio
 
@@ -29,22 +29,34 @@ Per cambiare porta: `PORT=8081 docker compose up --build`. Per l’hosting leggi
 
 1. Crea un progetto; carica i tuoi PNG/JPEG/WebP/TIFF oppure l’esempio geometrico originale incluso nell’app.
 2. Importa immagini multiple o ZIP. Rivedi nomi, assegnazioni e avvisi sui duplicati. Gli originali rimangono invariati, identificati da SHA-256.
-3. Imposta quantità, retro predefinito/override, fit/fill, bleed e maschere indipendenti. Nessuna sotto-base bianca viene aggiunta automaticamente.
+3. Imposta quantità, retro predefinito/override, fit/fill, bleed e maschere indipendenti. Nessuna sotto-base bianca viene aggiunta automaticamente alle illustrazioni; il profilo di registrazione aggiunge invece le proprie patch bianche.
 4. Controlla fogli, esclusioni, duplex e preflight. La geometria resta in micrometri interi; la dimensione di taglio non viene ridotta per far entrare più carte.
 5. In **Impostazioni → Identità e formato → Risoluzione (DPI)** scegli un valore intero da **72 a 1200**; conferma con **Invio** oppure esci dal campo. Poi apri **Esporta → Genera bozza ZIP**. Ogni foglio contiene sei PNG full-page allineati, SVG di taglio senza crocini, proof PDF a dimensione fisica, anteprima e target di misura. Il manifest include snapshot immutabile, hash, geometria e avvisi.
 
 Il proof PDF è ridotto in risoluzione e non sostituisce i PNG finali. Le simulazioni foil non sono prove colore. Stampare sempre al 100%, senza adattare alla pagina.
 
+### Crocini dal PDF di Silhouette Studio
+
+1. Apri **Impostazioni → Profilo e area utile → Registrazione** e seleziona **Silhouette · A4 · riferimento PDF**. I progetti esistenti restano senza crocini finché non lo scegli.
+2. Il riferimento `cameo-a5-marks.pdf` è in realtà A4: **210,016 × 297,011 mm**, dopo arrotondamento al micrometro. Le dimensioni si bloccano per evitare di deformare il riferimento. Puoi aprire o scaricare il PDF originale dal pannello.
+3. In **Fogli → Fronte** vedi i tre crocini originali. Sono ritagli raster del PDF, non ricostruzioni vettoriali: i DPI di esportazione ricampionano una sorgente di circa 600 DPI, senza crearne nuovi dettagli. Le posizioni rimangono fisse anche se cambi gli offset delle carte.
+4. Genera un nuovo ZIP: `front-color.png` contiene le patch originali; `front-white.png` copre di bianco opaco l’intera patch, anche con maschere delle carte vuote; `front-varnish.png` lascia quelle zone a zero. Il retro non riceve crocini. `registration/` conserva PDF, ritagli e metadati di estrazione; il manifest registra il riferimento e gli hash.
+5. Stampa i PNG finali al 100%, mantenendo la dimensione fisica del manifest e un unico riferimento XY per tutti i canali. Il proof PDF è ridotto, non un file finale per il sensore. Riutilizza il documento Studio che ha prodotto il riferimento; controlla scala e origine di `cut.svg`, che contiene soltanto percorsi di taglio.
+
+Il layout riserva automaticamente le tre patch, includendo il bleed delle carte: con la griglia predefinita, carte 63×88 mm e bleed 1 mm rimangono **6 slot**, senza ridimensionare le carte. Questo **non certifica l’area stampabile/tagliabile di Studio**: le zone tratteggiate non sono presenti nel PDF. Servono ancora screenshot delle zone e del pannello crocini, più prove reali di lettura e taglio. Le esclusioni aggiuntive si impostano separatamente. Per togliere i crocini scegli **Nessuna · senza crocini**; il formato torna modificabile.
+
 ### Cambiare risoluzione e controllare il risultato
 
 Il valore predefinito resta **600 DPI**. Puoi usare anche valori personalizzati, per esempio **450** o **900**, e salire fino a **1200 DPI**. La risoluzione è salvata nel progetto, inclusa nel backup e fotografata nello snapshot di ogni nuovo export: i pacchetti già generati non cambiano.
 
-| DPI | Canvas A4 in pixel |
+| DPI | Canvas A4 nominale 210×297 mm in pixel |
 | --- | --- |
 | 300 | 2480 × 3508 |
 | 600 | 4961 × 7016 |
 | 900 | 7441 × 10524 |
 | 1200 | 9921 × 14031 |
+
+Il riferimento PDF misura invece 210,016×297,011 mm: a 300 DPI produce **2481×3508 px**. Usa le dimensioni mostrate nell’app e nel manifest, senza forzare quelle del formato nominale.
 
 Cambiano i pixel, **non** le dimensioni delle carte, i millimetri del foglio o le coordinate SVG. Il pannello Impostazioni mostra le dimensioni pixel del canvas; Controlli segnala sorgenti con risoluzione insufficiente. Aumentare i DPI non ricrea dettagli mancanti nell’artwork e richiede più tempo, memoria e spazio.
 
@@ -86,7 +98,7 @@ Per un **provino di carta foil osservata dal lato stampato**:
 
 **Numero di passate e densità di inchiostro si impostano in xTool Studio.** Non sono la copertura della maschera e non si controllano duplicando le carte. Più bianco o vernice cambia opacità, spessore e finitura: fai un provino prima di produrre. Una stampa vista attraverso un supporto trasparente può richiedere un ordine diverso.
 
-I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. Per quelli esatti attendiamo il template PDF reale di Silhouette Studio; non sostituirli con i target generici.
+I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. I crocini del PDF reale sono disponibili scegliendo il riferimento in Registrazione; non sostituirli con i target generici.
 
 ## ZIP di importazione
 
@@ -123,7 +135,7 @@ Wordmark e simbolo ufficiali sono distribuiti localmente in `frontend/public/bra
 
 ## Stato e tracciamento
 
-Questo incremento implementa il flusso import-to-export richiesto dall’handoff, non l’intera roadmap. Restano editor pennello/poligoni/feather/morfologia e crop avanzato, layout manuale con slot bloccati, esclusioni poligonali e acquisizione del PDF di riferimento per profili hardware verificati.
+Questo incremento implementa il flusso import-to-export richiesto dall’handoff e il profilo di registrazione dal PDF reale, non l’intera roadmap. Restano editor pennello/poligoni/feather/morfologia e crop avanzato, layout manuale con slot bloccati, esclusioni poligonali e verifica fisica dei profili hardware.
 
 - [HEP-22 — flusso locale](https://linear.app/heph2/issue/HEP-22)
 - [HEP-23 — verifica fisica](https://linear.app/heph2/issue/HEP-23)

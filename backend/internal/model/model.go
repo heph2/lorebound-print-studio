@@ -47,6 +47,7 @@ type Profile struct {
 	Exclusions     []Rect `json:"exclusions"`
 	Verified       bool   `json:"verified"`
 	ReferenceAsset string `json:"reference_asset"`
+	Registration   string `json:"registration,omitempty"`
 	Notes          string `json:"notes"`
 }
 type Project struct {

@@ -20,6 +20,7 @@ import (
 
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/heph2/lorebound-print-studio/backend/internal/model"
+	"github.com/heph2/lorebound-print-studio/backend/internal/registration"
 )
 
 type contextWriter struct {
@@ -73,6 +74,10 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 	if err != nil {
 		return err
 	}
+	patches, err := registrationPatches(ctx, p)
+	if err != nil {
+		return err
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(outputPath), ".draft-*.zip")
 	if err != nil {
 		return err
@@ -115,6 +120,7 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 						return fmt.Errorf("%s %s %s: %w", c.Name, side, layer, err)
 					}
 				}
+				paintRegistration(canvas, patches, side, layer)
 				if err = b.add(prefix+side+"-"+layer+".png", func(w io.Writer) error { return png.Encode(&densityWriter{w: w, dpi: p.DPI}, canvas) }); err != nil {
 					return err
 				}
@@ -146,7 +152,34 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 			return err
 		}
 	}
-	readme := "LOREBOUND PRINT STUDIO — DRAFT EXPORT\n\nHardware unverified. No printer/cutter registration marks are included. Print proof.pdf at actual size, never fit-to-page. Calibration targets are generic asymmetric measurement aids, NOT machine registration marks and NOT cut files.\n\nEach sheet contains six aligned full-page PNG layers. Color uses straight RGBA transparency; masks are grayscale coverage: black=0/no ink, white=255/full ink. Imported grayscale is multiplied by its own alpha; inversion occurs before alpha multiplication. Missing backs leave transparent color and zero masks. All sides share one canonical geometry and absolute rounded pixel edges. Long flip reflects slot X; short flip reflects slot Y; artwork is never mirrored or rotated. Offsets affect each corresponding side. Cut paths stay in front coordinates.\n\nSources are EXIF-oriented and ICC-normalized to sRGB using libvips, then Lanczos3 resampled. Imported masks use the artwork's normalized fit/fill transform (normalized full-image coordinates). Extend clamps at trim edges; mirror reflects at trim edges; none clips at trim; scale fits/fills the bleed rectangle and can crop artwork. Source-already-includes-bleed is unsupported because this model has no crop box. Rounded bleed is clipped independently from the canonical cut.\n\nInteger DPI from 72 through 1200 is supported, at most 150 megapixels per page using actual rounded pixel dimensions; page dimensions must be positive and at most 500 mm per edge. Source and resampled images are limited to 50 megapixels; one canvas and one source per step. Previews/proofs are reduced resolution and use the exact rendered color canvas. SVG cut files contain only closed paths, no marks. All measured physical alignment and software import scale remain operator checks.\n"
+	readme := "LOREBOUND PRINT STUDIO — DRAFT EXPORT\n\nHardware unverified. Print proof.pdf at actual size, never fit-to-page. Calibration targets are generic asymmetric measurement aids, NOT machine registration marks and NOT cut files.\n\nEach sheet contains six aligned full-page PNG layers. Color uses straight RGBA transparency; masks are grayscale coverage: black=0/no ink, white=255/full ink. Imported grayscale is multiplied by its own alpha; inversion occurs before alpha multiplication. Missing backs leave transparent color and zero masks. All sides share one canonical geometry and absolute rounded pixel edges. Long flip reflects slot X; short flip reflects slot Y; artwork is never mirrored or rotated. Offsets affect each corresponding side's artwork, not fixed registration patches. Cut paths stay in front coordinates.\n\nArtwork sources are EXIF-oriented and ICC-normalized to sRGB using libvips, then Lanczos3 resampled. Imported masks use the artwork's normalized fit/fill transform (normalized full-image coordinates). Extend clamps at trim edges; mirror reflects at trim edges; none clips at trim; scale fits/fills the bleed rectangle and can crop artwork. Source-already-includes-bleed is unsupported because this model has no crop box. Rounded bleed is clipped independently from the canonical cut.\n\nInteger DPI from 72 through 1200 is supported, at most 150 megapixels per page using actual rounded pixel dimensions; page dimensions must be positive and at most 500 mm per edge. Source and resampled images are limited to 50 megapixels; one canvas and one artwork source per step. Previews/proofs are reduced resolution and use the exact rendered color canvas. SVG cut files contain only closed paths, no marks. All measured physical alignment and software import scale remain operator checks.\n"
+	var registrationReference *registration.Profile
+	if ref, ok := registration.Lookup(p.Profile.Registration); ok {
+		registrationReference = &ref
+		readme += "\nREGISTRATION REFERENCE (DRAFT)\nThe original raster RGB patches are included at fixed FRONT page positions, independently of artwork offsets, with an opaque white underbase across each full patch and zero varnish. Patches use Catmull-Rom quality resampling at export DPI, not vector reconstruction. No marks are placed on backs. Only patch rectangles and your custom exclusions are reserved; Silhouette Studio shaded exclusion zones are NOT verified or inferred. Hardware registration and cutting remain unverified. Keep the immutable reference page size and print at actual size. The registration/ directory includes original source PDF, exact extraction metadata and lossless source patches.\n"
+		metadata, e := registration.Metadata(ref.ID)
+		if e != nil {
+			return e
+		}
+		if err = b.bytes("registration/profile.json", metadata); err != nil {
+			return err
+		}
+		files := []string{"reference.pdf"}
+		for _, mark := range ref.Marks {
+			files = append(files, mark.File)
+		}
+		for _, file := range files {
+			data, e := registration.ReadFile(ref.ID, file)
+			if e != nil {
+				return e
+			}
+			if err = b.bytes("registration/"+file, data); err != nil {
+				return err
+			}
+		}
+	} else {
+		readme += "\nNo printer/cutter registration marks are included.\n"
+	}
 	readme += "\nImported mask samples are coverage data, not color: EXIF orientation and Lanczos3 resampling apply, but ICC/sRGB tone conversion does not. Artwork and artwork-derived alpha use the shared sRGB normalization pipeline.\n" + `
 PRINT CHANNELS ARE NOT PASS COUNTS
 For each side, white is an opaque underbase, color is artwork, and varnish is the finish on the same physical sheet. Card quantity controls copies/layout, not ink passes. Configure ink density and layer/pass count in xTool Studio.
@@ -163,18 +196,19 @@ The calibration-*.svg files are measurement targets, NOT Cameo 5 registration ma
 		return err
 	}
 	manifest := struct {
-		Schema      int                    `json:"schema_version"`
-		Draft       bool                   `json:"draft"`
-		Project     model.Project          `json:"snapshot"`
-		Layout      model.LayoutResult     `json:"layout"`
-		Assets      map[string]model.Asset `json:"assets"`
-		PixelWidth  int                    `json:"pixel_width"`
-		PixelHeight int                    `json:"pixel_height"`
-		Warnings    []model.Finding        `json:"findings"`
-		Hashes      map[string]string      `json:"sha256"`
-		Software    string                 `json:"software"`
-		Polarity    string                 `json:"mask_polarity"`
-	}{1, true, p, layout, assets, bounds.Dx(), bounds.Dy(), findings, b.hashes, "Lorebound Print Studio / govips v2.16.0 / libvips " + vips.Version, "0=none,255=full; imported grayscale multiplied by alpha"}
+		Schema       int                    `json:"schema_version"`
+		Draft        bool                   `json:"draft"`
+		Project      model.Project          `json:"snapshot"`
+		Layout       model.LayoutResult     `json:"layout"`
+		Assets       map[string]model.Asset `json:"assets"`
+		PixelWidth   int                    `json:"pixel_width"`
+		PixelHeight  int                    `json:"pixel_height"`
+		Warnings     []model.Finding        `json:"findings"`
+		Hashes       map[string]string      `json:"sha256"`
+		Software     string                 `json:"software"`
+		Polarity     string                 `json:"mask_polarity"`
+		Registration *registration.Profile  `json:"registration_reference,omitempty"`
+	}{1, true, p, layout, assets, bounds.Dx(), bounds.Dy(), findings, b.hashes, "Lorebound Print Studio / govips v2.16.0 / libvips " + vips.Version, "0=none,255=full; imported grayscale multiplied by alpha", registrationReference}
 	data, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return err

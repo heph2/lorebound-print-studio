@@ -4,25 +4,34 @@ import type { Card, LayerKey, Placement, Project, Rect as ModelRect, Sheet, Side
 import { previewURL } from '../lib/model';
 import type { Locale } from '../lib/i18n';
 import { text } from '../lib/i18n';
+import { registrationURL, useRegistrationProfiles, type RegistrationMark } from '../lib/registration';
 
-function useAsset(id: string) {
+function useImage(src: string) {
   const [image, setImage] = useState<HTMLImageElement>();
   useEffect(() => {
     setImage(undefined);
-    if (!id) return;
+    if (!src) return;
     const img = new window.Image(); let active = true;
     img.onload = () => { if (active) setImage(img); };
-    img.src = previewURL(id);
+    img.src = src;
     return () => { active = false; };
-  }, [id]);
+  }, [src]);
   return image;
 }
 function Artwork({ id, rect, fit }: { id: string; rect: ModelRect; fit: string }) {
-  const image = useAsset(id);
+  const image = useImage(id ? previewURL(id) : '');
   if (!image) return <Rect {...rect} fill="#ecebe5" />;
   const factor = fit === 'fit' ? Math.min(rect.width / image.width, rect.height / image.height) : Math.max(rect.width / image.width, rect.height / image.height);
   const width = image.width * factor; const height = image.height * factor;
   return <Group clipX={rect.x} clipY={rect.y} clipWidth={rect.width} clipHeight={rect.height}><Rect {...rect} fill="#ffffff" /><KImage image={image} x={rect.x + (rect.width - width) / 2} y={rect.y + (rect.height - height) / 2} width={width} height={height} /></Group>;
+}
+function ReferencePatch({ id, mark, layer, guides }: { id: string; mark: RegistrationMark; layer: LayerKey; guides: boolean }) {
+  const image = useImage(layer === 'artwork' ? registrationURL(id, mark.file) : '');
+  if (layer === 'varnish') return null;
+  return <Group listening={false}>
+    {layer === 'white' ? <Rect {...mark.rect} fill="#ffffff" /> : image && <KImage image={image} {...mark.rect} />}
+    {guides && <Rect {...mark.rect} stroke="#6d7f86" strokeWidth={180} dash={[800, 600]} />}
+  </Group>;
 }
 function CardShape({ project, card, rect, side, layer, selected, select, guides }: { project: Project; card: Card; rect: ModelRect; side: SideKey; layer: LayerKey; selected?: boolean; select?: () => void; guides: boolean }) {
   const settings = card[side];
@@ -40,6 +49,9 @@ function CardShape({ project, card, rect, side, layer, selected, select, guides 
 export default function Preview({ project, sheet, card, side, layer, selected, onSelect, locale, guides = true }: { project: Project; sheet?: Sheet; card?: Card; side: SideKey; layer: LayerKey; selected?: string; onSelect?: (id: string) => void; locale: Locale; guides?: boolean }) {
   const container = useRef<HTMLDivElement>(null); const [width, setWidth] = useState(600); const [zoom, setZoom] = useState(100);
   useEffect(() => { if (!container.current) return; const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width)); observer.observe(container.current); return () => observer.disconnect(); }, []);
+  const showRegistration = !card && side === 'front' && !!project.profile.registration;
+  const { profiles, loading: registrationLoading, error: registrationError } = useRegistrationProfiles(showRegistration);
+  const registration = showRegistration ? profiles.find(profile => profile.id === project.profile.registration) : undefined;
   const pageWidth = card ? project.geometry.width + project.geometry.bleed * 2 + 16000 : project.profile.page_width;
   const pageHeight = card ? project.geometry.height + project.geometry.bleed * 2 + 16000 : project.profile.page_height;
   const padding = 32; const usableWidth = Math.max(100, Math.min(width - padding * 2, card ? 460 : 720));
@@ -55,6 +67,11 @@ export default function Preview({ project, sheet, card, side, layer, selected, o
     </Layer><Layer x={padding} y={padding} scaleX={scale} scaleY={scale}>
       {!card && <><Rect x={project.profile.margin} y={project.profile.margin} width={Math.max(0, pageWidth - project.profile.margin * 2)} height={Math.max(0, pageHeight - project.profile.margin * 2)} stroke="#a1aba2" strokeWidth={150} dash={[1800, 1000]} />{(project.profile.exclusions || []).map((rect, index) => <Group key={index}><Rect {...rect} fill="#ac39402a" stroke="#ac3940" strokeWidth={220} dash={[1000, 600]} /><Text x={rect.x + 1000} y={rect.y + 1000} text={text(locale, 'ESCLUSIONE', 'EXCLUSION')} fontSize={2000} fill="#ac3940" /></Group>)}</>}
       {card ? <CardShape project={project} card={card} rect={cardRect} side={side} layer={layer} guides={guides} /> : (sheet?.placements || []).map((placement: Placement) => { const placedCard = project.cards.find(value => value.id === placement.card_id); return placedCard ? <CardShape key={placement.slot + '-' + placement.card_id + '-' + placement.copy} project={project} card={placedCard} rect={placement[side]} side={side} layer={layer} selected={selected === placedCard.id} select={() => onSelect?.(placedCard.id)} guides={guides} /> : null; })}
+      {registration?.marks.map(mark => <ReferencePatch key={registration.id + '/' + mark.file} id={registration.id} mark={mark} layer={layer} guides={guides} />)}
     </Layer></Stage>
-  </div><div className="preview-caption"><span><i className="legend bleed" />{text(locale, 'Abbondanza', 'Bleed')}</span><span><i className="legend safe" />{text(locale, 'Area sicura', 'Safe area')}</span><span>{(pageWidth / 1000).toLocaleString(locale)} × {(pageHeight / 1000).toLocaleString(locale)} mm</span></div><p className="fine-print">{text(locale, 'Anteprima di posizione e sorgenti. Abbondanza generata, inversione e composizione delle maschere sono applicate dal server nell’esportazione. Non è una prova colore.', 'Position and source preview. Generated bleed, inversion and mask composition are applied server-side during export. This is not a color proof.')}</p></div>;
+  </div><div className="preview-caption"><span><i className="legend bleed" />{text(locale, 'Abbondanza', 'Bleed')}</span><span><i className="legend safe" />{text(locale, 'Area sicura', 'Safe area')}</span><span>{(pageWidth / 1000).toLocaleString(locale)} × {(pageHeight / 1000).toLocaleString(locale)} mm</span></div>
+  {showRegistration && <p className="fine-print">{text(locale, 'Riferimento solo fronte: colore raster originale, intere toppe bianche nel bianco, nessun crocino nella vernice. Posizioni fisse indipendenti dagli offset; eventuali contorni tratteggiati sono guide delle toppe, non zone Studio verificate.', 'Front-only reference: original raster color, full white patches in white, no marks in varnish. Fixed positions independent of offsets; dashed patch outlines are guides, not verified Studio zones.')}</p>}
+  {showRegistration && registrationLoading && <p className="fine-print" role="status">{text(locale, 'Caricamento riferimento…', 'Loading reference…')}</p>}
+  {showRegistration && (registrationError || (!registrationLoading && !registration)) && <p className="fine-print" role="alert">{text(locale, 'Riferimento non disponibile: i crocini non possono essere mostrati.', 'Reference unavailable: marks cannot be shown.')} {registrationError}</p>}
+  <p className="fine-print">{text(locale, 'Anteprima di posizione e sorgenti. Abbondanza generata, inversione e composizione delle maschere sono applicate dal server nell’esportazione. Non è una prova colore.', 'Position and source preview. Generated bleed, inversion and mask composition are applied server-side during export. This is not a color proof.')}</p></div>;
 }
