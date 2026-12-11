@@ -127,6 +127,12 @@ Per un **provino di carta foil osservata dal lato stampato**:
 
 I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. I crocini del PDF reale sono disponibili scegliendo il riferimento in Registrazione; non sostituirli con i target generici.
 
+### Dima A4 stampabile in 3D
+
+In [`hardware/a4-loading-jig/`](hardware/a4-loading-jig/) trovi progetto parametrico SolidCraft, STEP, STL e istruzioni di stampa/assemblaggio per una **guida rimovibile** sul tappetino adesivo del piatto standard O1. Tutti i pezzi entrano nella A1 Mini; stampare due angoli A, due B e quattro piastrine.
+
+Il foglio fisico è A4 nominale 210×297 mm; la cornice non sostituisce la calibrazione XY. **Rimuoverla prima di scansione, misura altezza e stampa**, lasciando il foglio fissato per i tre canali. Geometria e mesh verificate digitalmente; fit e precisione fisica non ancora misurati.
+
 ## ZIP di importazione
 
 ```text

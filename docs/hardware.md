@@ -58,6 +58,14 @@ Gli offset correnti sono traslazioni della geometria di posizionamento; il tagli
 4. Selezionando il riferimento PDF, i crocini reali ricevono già una patch bianca opaca sotto il raster colore sul foil e nessuna vernice nell’area della patch. Senza riferimento non vengono aggiunti crocini o patch. Opacità, dimensione della patch e lettura del sensore vanno provate sul materiale reale; l’assenza di vernice nel file non dimostra l’esito fisico.
 5. Esegui provini di bianco, vernice e sovrapposizione su materiali reali. La simulazione UI non è prova colore, spessore o adesione.
 
+### Dima rimovibile per foglio intero A4
+
+Disponibili [CAD, STL e procedura completa](../hardware/a4-loading-jig/README.md) per piatto standard O1 con tappetino adesivo e foglio nominale 210×297 mm, spessore dichiarato 0,375 mm. Quattro angoli più quattro piastrine incollate, stampabili sulla A1 Mini. Nessuna piattaforma sotto il foglio, nessuna geometria inventata di fissaggio al piatto.
+
+La cornice serve solo al caricamento: accostare il foglio ai bordi sinistro/inferiore, fissarlo al tappetino e sollevare la guida senza spostarlo. **Togliere la guida prima di qualsiasi scansione, misura altezza, movimento testina o stampa.** Non lasciare accessori mobili in macchina. Le coordinate del foglio rispetto alla macchina richiedono riferimenti reali misurati e un provino; Smart Mask indipendenti non sostituiscono il registro comune dei tre PNG.
+
+Verificati digitalmente corpi chiusi, quote/volumi CAD, variazione parametrica e mesh STL; restano da verificare fisicamente planarità, colla, distacco dal tappetino, ripetibilità di caricamento e sovrapposizione degli inchiostri. Questo accessorio non cambia lo stato non verificato dei profili Cameo/Omni.
+
 ## Registro da compilare durante i test fisici
 
 Per ogni prova registra data, versione software, PDF/hash riferimento, profilo/versione, DPI, materiale, parametri cura, impostazioni macchina, orientamento/caricamento, misure X/Y ai quattro angoli e centro, successo/fallimento lettura sensore, scostamento taglio e foto. Non promuovere a produzione un profilo finché non passano import, sensore, duplex, maschere e taglio.
