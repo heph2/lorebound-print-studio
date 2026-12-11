@@ -31,7 +31,7 @@ Se Caddy è in un container, `127.0.0.1` indica quel container: usa una rete Doc
 
 ## Immagine GHCR
 
-La workflow `.github/workflows/ci.yml` verifica test Go, controllo Astro/TypeScript e build immagine. Su `main`/tag pubblica `ghcr.io/heph2/lorebound-print-studio` con tag `latest`, `sha-…` e versione quando presente. Per deploy ripetibili preferisci un digest o un tag SHA verificato, non `latest`.
+La workflow `.github/workflows/ci.yml` verifica test Go, controllo Astro/TypeScript e build immagine. Su `main`/tag pubblica `ghcr.io/heph2/lorebound-print-studio` con tag `latest`, `sha-…` e versione quando presente. Ogni tag pubblicato punta a un manifest multiarch con immagini `linux/amd64` e `linux/arm64`: le build usano rispettivamente runner nativi `ubuntu-latest` e `ubuntu-24.04-arm`, mantenendo CGO e libvips nativi, senza cross-compilazione o emulazione. I digest delle due piattaforme vengono riuniti solo dopo il completamento di entrambe le build; Docker seleziona automaticamente l’architettura dell’host. Per deploy ripetibili preferisci il digest del manifest multiarch o un tag SHA verificato, non `latest`.
 
 Dopo il primo push riuscito verifica la visibilità del package GHCR: un repository pubblico non garantisce da solo un package pubblico. Pubblicazione richiede i permessi GitHub Packages del token della workflow. Non servono secret cloud o credenziali di deploy nel repository.
 
