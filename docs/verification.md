@@ -142,3 +142,11 @@ CLI esercitata come programma locale contro l’istanza ARM via forwarding SSH: 
 Eseguito backup completo a servizio Studio fermo, copiato fuori dalla VM (536.382 byte), estratto in directory temporanea e verificato con `PRAGMA integrity_check = ok`. Dopo il riavvio le revisioni e il riferimento dei progetti risultavano conservati. I backup sono privati e fuori da Git; non è stata impostata una pianificazione automatica off-host.
 
 La credenziale macchina Cloudflare per la CLI è stata esplicitamente rimandata. Non è stato creato alcun service token o bypass: la CLI è verificata sull’API tramite SSH, non con autenticazione macchina sul dominio pubblico.
+
+## Rientro dal login Cloudflare Access
+
+La segnalazione reale `cross_origin: cross-site requests disabled` ha individuato un errore nel middleware: il blocco cross-site comprendeva anche la navigazione della pagina principale dopo il login esterno. Non era un problema dell’allowlist email. Ora l’eccezione riguarda soltanto GET/HEAD non-API con modalità `navigate` e destinazione `document`; controlli Host/Origin e blocchi di API, mutazioni, fetch e iframe restano attivi.
+
+Passati `go test ./internal/server` e la [CI 48856937066](https://github.com/heph2/lorebound-print-studio/actions/runs/48856937066). In Chromium è stata esercitata una vera navigazione tra origini diverse verso l’app corretta: osservati con CDP `Sec-Fetch-Site: cross-site`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, pagina HTTP 200, UI renderizzata e successiva API same-origin HTTP 200, senza errori browser.
+
+Pubblicata e applicata su Gengar l’immagine multiarch `sha256:9dd315c72b85fdf9a3809812e30ae630f9903b173813a1b811c41d776c2c25ae`, sorgente `ec93405`, dopo un nuovo backup completo copiato fuori dalla VM. All’origine di produzione, con Host e Origin del dominio pubblico: navigazione GET/HEAD HTTP 200; API cross-site, POST, iframe e Origin estranea HTTP 403; normale API dopo la navigazione HTTP 200. Il container è healthy, il negozio è rimasto healthy e la richiesta pubblica anonima continua a ricevere HTTP 302 verso Access. Nessuna modifica alle identità autorizzate o policy di bypass.

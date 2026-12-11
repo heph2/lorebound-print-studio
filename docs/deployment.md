@@ -24,7 +24,7 @@ Dal 11 dicembre 2026 il servizio è disponibile su **https://studio.lorebound.sh
 - Cloudflare Access usa One-time PIN e una allowlist di indirizzi, con sessione di 24 ore. Gli utenti autorizzati condividono tutto lo Studio; non c’è multi-tenancy.
 - Il DNS proxied è un CNAME verso un tunnel dedicato. Il connettore `cloudflared` verifica il JWT Access con team e audience dell’applicazione prima di inoltrare richieste a `127.0.0.1:8081`. Nessuna nuova porta pubblica; il Caddy/API del negozio non è stato modificato.
 - `infra/hosts/gengar/studio.nix` gestisce `lorebound-studio-stack` e `lorebound-studio-tunnel`. Le credenziali del tunnel sono cifrate con agenix e caricate con `LoadCredential`, non inserite in chiaro nel Nix store.
-- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:36d04193ff044e721799b914860665a7dbab3544a4c2d0ff5b15593d0f50ec48`, sorgente `6dfda43`. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
+- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:9dd315c72b85fdf9a3809812e30ae630f9903b173813a1b811c41d776c2c25ae`, sorgente `ec93405`, inclusa la correzione del rientro dal login Access. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
 - Il record DNS è dichiarato in `infra/terraform/cloudflare/studio.tf` e importato nello stato OpenTofu esistente. App Access, allowlist e metodo email si gestiscono nella dashboard Zero Trust, applicazione **Lorebound Print Studio**.
 
 Operazioni sul server, con SSH autorizzato:
