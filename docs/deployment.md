@@ -6,6 +6,8 @@ Applicazione con accesso completo ai progetti da chi può raggiungerla. Non incl
 
 Non è una SPA distribuibile su GitHub Pages/Vercel statico: il backend Go rende gli export e conserva dati e originali. Una VM Docker o un servizio container con volume persistente è sufficiente; nessuna dipendenza cloud obbligatoria.
 
+Il controllo Cameo dal browser usa il Bluetooth del **MacBook dell’operatore**, non quello della VM: non installare BlueZ su Gengar, non esporre porte macchina e non aggiungere bypass Access. Servire il sito in HTTPS; Web Bluetooth è consentito soltanto in contesti sicuri e con permesso esplicito dell’utente. Non disabilitare `bluetooth` con una Permissions Policy del proxy. Il registro antiripetizione IndexedDB risiede nel profilo Chrome locale, non nel volume server; le capability delle sessioni rimangono in memoria e un riavvio del backend le invalida. [Requisiti e procedura Mac/Chrome](silhouette-browser.md).
+
 ## Build dal codice
 
 ```sh
@@ -24,7 +26,7 @@ Dal 11 dicembre 2026 il servizio è disponibile su **https://studio.lorebound.sh
 - Cloudflare Access usa One-time PIN e una allowlist di indirizzi, con sessione di 24 ore. Gli utenti autorizzati condividono tutto lo Studio; non c’è multi-tenancy.
 - Il DNS proxied è un CNAME verso un tunnel dedicato. Il connettore `cloudflared` verifica il JWT Access con team e audience dell’applicazione prima di inoltrare richieste a `127.0.0.1:8081`. Nessuna nuova porta pubblica; il Caddy/API del negozio non è stato modificato.
 - `infra/hosts/gengar/studio.nix` gestisce `lorebound-studio-stack` e `lorebound-studio-tunnel`. Le credenziali del tunnel sono cifrate con agenix e caricate con `LoadCredential`, non inserite in chiaro nel Nix store.
-- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:8032b348fbac1be3b0725b5e692c0c0347453846f1e22112c7f9e79cce0147da`, sorgente `cc2ebf6`, con workflow Jig Fusion e bridge locale Cameo Bluetooth. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
+- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:d0937121954e213a2010043032b9c3740b0a4d71357ff078452c8b97df0cba82`, sorgente `3d68cbe`, con workflow Jig Fusion, Web Bluetooth diretto e bridge locale alternativo. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
 - Il record DNS è dichiarato in `infra/terraform/cloudflare/studio.tf` e importato nello stato OpenTofu esistente. App Access, allowlist e metodo email si gestiscono nella dashboard Zero Trust, applicazione **Lorebound Print Studio**.
 
 Operazioni sul server, con SSH autorizzato:
@@ -42,6 +44,8 @@ Primo backup completo eseguito a servizio Studio fermo, con copia fuori dalla VM
 Aggiornamento Jig Fusion del 12 dicembre 2026: [CI 48981550255](https://github.com/heph2/lorebound-print-studio/actions/runs/48981550255) riuscita; build ARM64 e attivazione NixOS eseguite su Gengar. Backup completo prima del deploy, copia off-host e `PRAGMA integrity_check = ok`; tre progetti esistenti invariati dopo l’attivazione. Profilo `fusion-omni-mini-5-v1` disponibile all’origine, container e tunnel attivi, negozio invariato. La regola SSH temporanea limitata all’IP corrente è stata rimossa; Access continua a proteggere il dominio.
 
 Aggiornamento bridge dello stesso giorno: [CI 49014833966](https://github.com/heph2/lorebound-print-studio/actions/runs/49014833966) riuscita su AMD64/ARM64, applicata tramite infra `36a46dd`. Nuovo backup completo prima della migrazione 2, copia off-host e integrità SQLite `ok`; tre progetti invariati, container healthy, tunnel attivo e negozio con uptime precedente. Agent senza token HTTP 401, API pubblica anonima HTTP 302 verso Access; regola SSH temporanea rimossa. Il bridge usa connessioni HTTPS in uscita e la sessione Access autorizzata dell’operatore: nessuna nuova porta o policy bypass. Vedi [installazione e sicurezza](silhouette-bridge.md).
+
+Aggiornamento Web Bluetooth: [CI 49018625367](https://github.com/heph2/lorebound-print-studio/actions/runs/49018625367) riuscita; infra `3c6ff4c` costruita e attivata su Gengar. Backup completo verificato off-host prima della migrazione 3; tre progetti di produzione invariati, container healthy, tunnel e negozio invariati. UI ARM64 esercitata in Chromium tramite forwarding SSH privato, modalità browser predefinita e nessun errore JavaScript; API di avvio senza capability HTTP 401 e API pubblica anonima HTTP 302 verso Access. Forwarding chiuso e regola SSH temporanea rimossa. Nessuna prova fisica su Chrome/macOS o Cameo è dedotta dal deploy.
 
 La regola SSH aggiunta per il deploy consentiva solo l’IP corrente della workstation e viene rimossa al termine. Il traffico web continua sul tunnel. L’autenticazione macchina della [CLI](cli.md) è stata rimandata; il dominio non ha policy di bypass.
 
