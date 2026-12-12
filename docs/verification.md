@@ -185,3 +185,23 @@ Pubblicata [CI 49014833966](https://github.com/heph2/lorebound-print-studio/acti
 Dopo l’attivazione: tre progetti di produzione invariati, API bridge e jig disponibili all’origine, agent senza token HTTP 401, container healthy e tunnel attivo; negozio/PostgreSQL/Redis con uptime precedente. API pubblica anonima ancora HTTP 302 verso Access, nessuna policy bypass. Rimossa e verificata assente la regola SSH temporanea `79B799`. La sessione Cloudflare autorizzata del client non è stata esercitata sul dominio pubblico: browser relay non raggiungibile; pairing/protocollo sono stati provati contro l’istanza locale reale.
 
 Aggiornata anche l’istanza locale `localhost:8088` alla stessa implementazione, dopo backup privato del volume: quattro progetti locali invariati, API bridge disponibile. Il comando `lbstudio-bridge` punta al pacchetto Nix con GC root in `~/.local/share/lorebound-studio/bridge-package`. Rimossi container, credenziali e journal delle fixture isolate.
+
+## Web Bluetooth diretto — 12 dicembre 2026
+
+Passati `go test ./internal/server -run 'TestBrowser|TestBridge'` e 23 test Node 24 del driver browser. Coperti sessioni/capability hash, proprietà immutabili, avvio atomico concorrente una sola volta, isolamento sessioni, scadenze, migrazione 3 e rollback, riavvio e recupero; lato browser hash/schema/geometria, identità/utensile, frame frammentati, query separate dalle indicazioni CONTROL, timeout/disconnessioni senza replay, riserva durevole e Web Lock che impedisce a una seconda scheda di abbandonare il job ancora attivo della prima.
+
+Il controllo del protocollo ha rilevato una discrepanza nel riferimento MIT CameoCut: i nomi forza/velocità del builder sono invertiti rispetto al riferimento GP-GL e a Graphtec.py. Il browser usa `!` per velocità e `FX` per forza, con regressione dedicata forza 33/velocità 1; offset laterale lama 18 SU e componente secondaria 1 SU, senza lift agli angoli. Nessuna prova fisica è dedotta da queste correzioni.
+
+Build Docker Go/Astro riuscita; TypeScript: zero errori, warning e hint. Il Chrome 154 headless disponibile non espone Web Bluetooth; Chromium desktop isolato con flag sperimentale lo espone su Linux, ma il dominio CDP BluetoothEmulation non è disponibile. Non è stato aperto un selettore verso dispositivi reali.
+
+Verificata l’app reale contro un container isolato e una **periferica BLE software** iniettata solo nel test, etichettata `CAMEO 5 — SOFTWARE ONLY`: sono reali frontend compilato, API Go, hash, IndexedDB, Web Locks e flussi HTTP, non GATT/macOS/hardware. Esercitati:
+
+- Browser senza API: collegamento e preparazione disabilitati, bridge alternativo disponibile.
+- Connessione su click con user activation, firmware/stato verificati, anteprima di nove contorni dal progetto jig reale; preparazione senza movimenti e avvio bloccato prima della conferma tappetino.
+- Doppio clic: un solo job completato, nove contorni, un solo `SO0`, forza 33 e velocità 1 correttamente codificate; 470 scritture verso la fixture, tutte entro 20 byte. Navigazione, modifiche e cambio modalità disabilitati durante l’invio.
+- Disconnessione simulata durante l’avvio meccanico: esito incerto, nessuna riconnessione automatica; refresh riconcilia IndexedDB/server senza selettore, connessione o ulteriori scritture.
+- Firmware Cameo 4 rifiutato prima dei movimenti; riconnessione successiva solo su nuovo click.
+- Risposta `/start` deliberatamente persa dopo accettazione del server: job incerto e nessun comando di esecuzione inviato, senza ripetere l’avvio.
+- Controlli italiani/inglesi; nessun errore JavaScript osservato nel percorso riuscito. Le interruzioni deliberate producono errori di rete attesi (`ERR_ABORTED`/fetch interrotto), registrati come incertezza, non soppressi.
+
+Container e dati/credenziali delle fixture rimossi. **Nessun collegamento fisico o taglio Cameo eseguito; Chrome/macOS reale resta da provare con l’operatore.** Guida aggiornata: [browser Mac](silhouette-browser.md), [bridge alternativo](silhouette-bridge.md). App nativa soltanto annotata in HEP-29, senza scaffold o implementazione.

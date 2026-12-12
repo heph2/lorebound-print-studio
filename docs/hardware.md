@@ -1,6 +1,6 @@
 # Hardware: stato delle prove e calibrazione
 
-**Nessuna compatibilità macchina è stata verificata fisicamente.** Le bozze contengono file di interscambio; il [bridge locale opzionale](silhouette-bridge.md) invia pretagli alla Cameo 5 dopo armamento e conferma, ma non ne certifica precisione o risultato. Omni O1 rimane manuale.
+**Nessuna compatibilità macchina è stata verificata fisicamente.** Le bozze contengono file di interscambio; il [controllo diretto da Chrome](silhouette-browser.md) e il [bridge locale alternativo](silhouette-bridge.md) inviano pretagli alla Cameo 5 dopo conferma esplicita, ma non ne certificano precisione o risultato. Omni O1 rimane manuale.
 
 | Evidenza richiesta | Stato |
 | --- | --- |

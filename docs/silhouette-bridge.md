@@ -2,6 +2,8 @@
 
 Il bridge collega LBS alla Cameo tramite **Bluetooth LE**, con RFCOMM classico opzionale. Il computer vicino alla macchina avvia connessioni HTTPS in uscita verso LBS: nessuna porta locale aperta, estensione browser o eccezione CORS. Omni O1 rimane manuale, con i PNG del jig Fusion.
 
+Questa è la modalità **alternativa** nella scheda Macchine. Per usare LBS dal MacBook senza installare nulla, vedere [collegamento diretto da Chrome via Web Bluetooth](silhouette-browser.md). Non eseguire contemporaneamente bridge e browser sulla stessa Cameo.
+
 **Il software non certifica taglio, materiale o precisione fisica.** La prima prova deve essere sorvegliata, su materiale di scarto; preferire una penna compatibile prima della lama. Il caricamento del tappetino è manuale. Non vengono caricati/espulsi automaticamente supporti né aggiornati firmware.
 
 ## Installazione su Linux/NixOS

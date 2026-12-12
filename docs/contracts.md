@@ -39,6 +39,16 @@ JSON errors `{code,message,field?}`. Successful JSON is the object/array directl
 
 Bridge protocol: SQLite migration 2 stores bridges and immutable jobs. Atomic claim is at-most-once, with no lease/redelivery. Server restart clears arming and marks active jobs uncertain. Client independently validates exact UTF-8 `payload_json` SHA-256, parsed payload, device, geometry/settings and expiry, journals before SDK interaction and requires running ACK before any SDK operation. Completion requires physical `ready`; uncertain motion is never automatically retried. See [operator and installation contract](silhouette-bridge.md).
 
+Browser control is separate from native bridge polling: SQLite migration 3 stores `browser_cut_sessions` and immutable browser cut jobs. Sessions last 15 minutes; token is returned once and kept only in the tab's memory, hash only on server. User authentication and same-origin checks still apply; mutation capability header `X-LBS-Cutter-Session` is not a proxy-auth bypass.
+
+- `POST /api/browser-cutter/sessions` `{device,firmware}` → `{session,token}` (201), session `{id,device,firmware,expires_at}`. Device must be BLE; firmware must identify Cameo 5 family/version, not merely an advertised name. `POST .../sessions/{id}/close` `{}` with capability expires it and marks its active jobs uncertain, not physically stopped.
+- `POST /api/browser-cutter/sessions/{id}/prepare` `{project_id,revision,cut_sheet,settings}` with capability → BrowserCutJob (201). Reuses `engine.BuildCutPlan`; fixed A4 closed blank paths, saved jig project only. Job has `session_id` instead of `bridge_id`, exact `payload_json`/SHA256 and 120-second preparation expiry.
+- `POST /api/browser-cut-jobs/{id}/start` `{confirm:true,payload_sha256}` with capability atomically changes prepared→running once (202), validating session/current revision/hash/expiry and no other active job. No queue, claim lease or retry. Browser must durably reserve the ID before this request and receive its ACK before machine operations.
+- `POST .../{id}/events` `{status,message,result}` with capability advances running→completed/failed/uncertain only. Completion requires `{model,firmware,status:"ready"}`. `POST .../{id}/cancel` `{}` cancels prepared only; `POST .../{id}/abandon` `{}` records active uncertainty after lost tab/capability without resurrecting terminal states. Both remain authenticated user routes.
+- `GET /api/browser-cut-jobs` returns newest 50; `GET .../{id}` reads a job. History is shared, but local recovery only reconciles IDs from that browser's durable ledger, never another controller's jobs.
+
+Web Bluetooth uses explicit chooser activation, an exclusive per-origin/profile Web Lock, independent payload validation and serialized bounded GATT writes. IndexedDB stores IDs/hashes/outcomes, never session tokens or auto-resume commands. Disconnect/visibility loss interrupts further sends, not already-buffered physical motion. Restart expires browser sessions and makes running jobs uncertain. Physical tests remain required; [Mac browser workflow](silhouette-browser.md). Native app development is explicitly deferred (HEP-29).
+
 ## Go packages (ownership)
 Parent owns model, go.mod/go.sum, server, persistence, HTTP API, jobs, deployment and docs.
 Engine worker owns `internal/engine/` only, implementing:

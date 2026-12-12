@@ -53,6 +53,9 @@ func openDB(dir string) (*sql.DB, error) {
 		err = migrateBridges(tx)
 	}
 	if err == nil {
+		err = migrateBrowserCuts(tx)
+	}
+	if err == nil {
 		err = tx.Commit()
 	}
 	if err != nil {

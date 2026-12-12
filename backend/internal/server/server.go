@@ -69,6 +69,11 @@ func New(dataDir, webDir, origin string) (*Server, error) {
 		cancel()
 		return nil, err
 	}
+	if err = s.restoreBrowserCuts(); err != nil {
+		db.Close()
+		cancel()
+		return nil, err
+	}
 	if err = s.restoreJobs(); err != nil {
 		db.Close()
 		cancel()
@@ -145,6 +150,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/projects/{id}/backup", s.backup)
 	m.HandleFunc("POST /api/restore", s.restore)
 	s.bridgeRoutes(m)
+	s.browserCutRoutes(m)
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { fail(w, 404, "not_found", "unknown API endpoint") })
 	fs := http.FileServer(http.Dir(s.webDir))
 	m.Handle("/", fs)

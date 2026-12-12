@@ -2,7 +2,7 @@
 
 Preparazione locale di fogli di carte personalizzate: importazione, retro predefinito e override, maschere bianco/vernice, bleed, impaginazione duplex ed export allineati. Go + SQLite + libvips, interfaccia Astro/React/Konva. Nessun servizio cloud o CDN richiesto durante l’uso.
 
-**Workflow fisico Cameo 5 / Omni O1 non ancora verificato.** Sono disponibili il profilo dei crocini estratti dal PDF reale di Silhouette Studio e il workflow senza crocini con jig Fusion. Il bridge locale opzionale può inviare tagli alla Cameo 5, solo dopo armamento locale e conferma esplicita. Omni rimane manuale; i file non sono job certificati.
+**Workflow fisico Cameo 5 / Omni O1 non ancora verificato.** Sono disponibili il profilo dei crocini estratti dal PDF reale di Silhouette Studio e il workflow senza crocini con jig Fusion. La Cameo 5 può ricevere tagli direttamente da Chrome via Bluetooth LE, oppure dal bridge locale opzionale, solo con piano e conferma espliciti. Omni rimane manuale; i file non sono job certificati.
 
 ## Avvio
 
@@ -142,7 +142,11 @@ In xTool Studio conserva canvas e XY comuni e configura manualmente White Only +
 
 ### Controllo Cameo da LBS
 
-La scheda **Macchine** associa un bridge locale, scopre dispositivi via Bluetooth LE, verifica modello/firmware e prepara un’anteprima del pretaglio dal progetto salvato. Nessuna porta locale aperta: il bridge interroga LBS via HTTPS. Il taglio richiede dispositivo selezionato, armamento temporaneo sulla workstation e conferma del piano immutabile nella UI; nessuna ripresa automatica dopo errori o riavvii.
+La modalità predefinita **Browser** nella scheda **Macchine** usa Web Bluetooth: apri LBS in **Chrome sul MacBook**, scegli esplicitamente la Cameo, verifica il firmware, prepara l’anteprima del foglio A4 e conferma il caricamento prima di avviare il taglio. Nessun Terminale, programma locale o token da copiare. Safari e Firefox non supportano questa modalità.
+
+La scheda deve restare aperta e visibile e il Mac sveglio. Piani monouso e registro locale impediscono il reinvio automatico dopo refresh/errori; per fermare movimenti già accodati servono i pulsanti fisici della macchina. [Guida browser Mac/Chrome e prove sorvegliate](docs/silhouette-browser.md).
+
+La modalità **Bridge locale** resta un’alternativa esplicita: richiede un client su un computer vicino alla Cameo e armamento temporaneo dalla CLI, senza porte locali esposte.
 
 ```sh
 nix build .#bridge
@@ -150,7 +154,7 @@ nix build .#bridge
 ./result/bin/lbstudio-bridge scan --transport ble
 ```
 
-Il runner parte in sola lettura. Installazione, associazione Cloudflare Access, parametri, prova sorvegliata e arresto fisico sono descritti in [Bridge locale Silhouette](docs/silhouette-bridge.md). La verifica fisica della propria Cameo rimane necessaria; non avviare tagli non sorvegliati.
+Il runner alternativo parte in sola lettura. Installazione, associazione Cloudflare Access e armamento sono descritti in [Bridge locale Silhouette](docs/silhouette-bridge.md). Nessuna modalità certifica il materiale o la precisione della propria Cameo; non avviare tagli non sorvegliati.
 
 ### Dima A4 stampabile in 3D
 
@@ -200,7 +204,9 @@ Questo incremento implementa il flusso import-to-export richiesto dall’handoff
 - [HEP-24 — editor avanzato/calibrazione](https://linear.app/heph2/issue/HEP-24)
 - [HEP-25 — build/deploy](https://linear.app/heph2/issue/HEP-25)
 - [HEP-27 — bridge locale Cameo Bluetooth](https://linear.app/heph2/issue/HEP-27)
+- [HEP-28 — Cameo dal browser sul MacBook](https://linear.app/heph2/issue/HEP-28)
+- [HEP-29 — valutazione futura app nativa](https://linear.app/heph2/issue/HEP-29)
 
 [Spec originale](lorebound-handoff/SPEC.md) · [Hardware e calibrazione](docs/hardware.md) · [API e architettura](docs/contracts.md) · [Verifiche eseguite](docs/verification.md)
 
-La licenza non è ancora stata scelta; rendere pubblico il repository non concede automaticamente una licenza di riuso.
+La licenza complessiva non è ancora stata scelta; rendere pubblico il repository non concede automaticamente una licenza di riuso. I riferimenti di protocollo CameoCut per il percorso browser sono MIT: [attribuzione distribuita](frontend/public/licenses/cameo-cut.txt). Il driver esterno del bridge Python conserva la propria GPLv2 e non è incluso nel bundle browser.
