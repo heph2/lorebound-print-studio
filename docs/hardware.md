@@ -1,6 +1,6 @@
 # Hardware: stato delle prove e calibrazione
 
-**Nessuna compatibilità macchina è stata verificata fisicamente.** Le bozze contengono file di interscambio, non job direttamente pronti per Cameo 5 o Omni O1.
+**Nessuna compatibilità macchina è stata verificata fisicamente.** Le bozze contengono file di interscambio; il [bridge locale opzionale](silhouette-bridge.md) invia pretagli alla Cameo 5 dopo armamento e conferma, ma non ne certifica precisione o risultato. Omni O1 rimane manuale.
 
 | Evidenza richiesta | Stato |
 | --- | --- |
@@ -11,6 +11,8 @@
 | Lettura sensore su foil, duplex e accuratezza taglio | Non misurati |
 
 Il campo `verified` dei profili resta falso lato server. Non esiste un pulsante per dichiarare verificato un profilo manualmente. Export non-draft rifiutato. Il riferimento reale è disponibile nel profilo immutabile `silhouette-a4-87c56d0e-v1`: riproduce le patch del PDF, non certifica la compatibilità fisica.
+
+Il workflow **pretaglio → jig Fusion** è separato da Print & Cut: taglia supporti vuoti su A4 senza crocini, poi stampa le carte nelle cinque tasche del jig. Non richiede lettura del sensore crocini. Per promuoverlo occorrono invece misure del taglio, fit nelle tasche, origine/altezza del piatto, registro dei canali e flip individuale fronte/retro. I crocini del PDF restano disponibili per il diverso workflow a foglio intero.
 
 ## Preparazione Silhouette Studio
 

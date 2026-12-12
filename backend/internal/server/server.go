@@ -64,6 +64,11 @@ func New(dataDir, webDir, origin string) (*Server, error) {
 			return nil, errors.New("APP_ORIGIN must be an http(s) origin without path")
 		}
 	}
+	if err = s.restoreBridges(); err != nil {
+		db.Close()
+		cancel()
+		return nil, err
+	}
 	if err = s.restoreJobs(); err != nil {
 		db.Close()
 		cancel()
@@ -139,6 +144,7 @@ func (s *Server) Handler() http.Handler {
 	m.HandleFunc("GET /api/jobs/{id}/download", s.download)
 	m.HandleFunc("GET /api/projects/{id}/backup", s.backup)
 	m.HandleFunc("POST /api/restore", s.restore)
+	s.bridgeRoutes(m)
 	m.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { fail(w, 404, "not_found", "unknown API endpoint") })
 	fs := http.FileServer(http.Dir(s.webDir))
 	m.Handle("/", fs)
@@ -152,6 +158,15 @@ func (s *Server) Handler() http.Handler {
 			return
 		}
 		isAPI := r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/")
+		if isAPI && !strings.HasPrefix(r.URL.Path, "/api/bridge-agent/") {
+			for _, authorization := range r.Header.Values("Authorization") {
+				parts := strings.Fields(authorization)
+				if len(parts) != 0 && strings.EqualFold(parts[0], "Bearer") {
+					fail(w, http.StatusForbidden, "agent_scope", "Bearer credentials are accepted only on bridge-agent endpoints")
+					return
+				}
+			}
+		}
 		// Access returns the browser from another site. Only a safe top-level
 		// document navigation may cross that boundary, never API requests.
 		documentNavigation := !isAPI &&

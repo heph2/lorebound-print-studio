@@ -30,6 +30,14 @@ JSON errors `{code,message,field?}`. Successful JSON is the object/array directl
 - `POST /api/exports` `{project_id,revision,draft:true}` → Job (202), immutable project snapshot. Non-draft refused without physically verified workflow (current milestone always drafts).
 - `GET /api/jobs/{id}` → Job. `GET /api/jobs/{id}/events` SSE `data: <Job JSON>`. `POST /api/jobs/{id}/cancel`. `GET /api/jobs/{id}/download` ZIP.
 - `GET /api/projects/{id}/backup` ZIP portable project JSON + original assets. `POST /api/restore` multipart `files` backup → Project (new ID).
+- `GET/POST /api/bridges`: list bridges or create `{name}` → `{bridge,token}` (201). Token displayed once, only SHA-256 persisted. `DELETE /api/bridges/{id}` revokes it and cancels undispatched jobs.
+- `GET /api/bridges/{id}/jobs`: bounded history. `POST .../scan` `{transport:"ble"|"bluetooth"}` and `POST .../probe` `{device:{id,name,transport}}` enqueue explicit diagnostics (202).
+- `POST /api/bridges/{id}/prepare` `{project_id,revision,cut_sheet,device,settings}` → prepared CutJob (201). Saved jig projects only; selected A4 cut sheet, closed XY polylines, no marks. Settings `{speed:1..10,force:1..33,depth:0..10,passes:1..10,tool:"autoblade"|"pen",mat:"cameo_12x12"}`; holder 1, pen depth zero.
+- `GET /api/cut-jobs/{id}`, `POST .../confirm` `{payload_sha256,confirm:true}` and `POST .../cancel` `{}`. Confirm queues once, requires matching immutable hash, online armed bridge and unexpired plan (120 seconds). Only prepared/queued jobs can be cancelled; physical controls stop in-flight motion.
+- Agent routes require a separately scoped `Authorization: Bearer <bridge-token>`: `POST /api/bridge-agent/poll` `{armed,busy_job,device}` → `{bridge_id,job|null}`, and `POST /api/bridge-agent/jobs/{id}/events` `{status,message,result}`. Agent credentials are rejected on user routes. Existing proxy authentication, Host/Origin checks and Cloudflare Access remain mandatory.
+- `GET /api/bridge-agent/jobs/{id}` reads only that bridge's job for crash/terminal-ACK reconciliation. It never redelivers or changes a terminal outcome. Local journals are separated by bridge ID so revocation/re-pairing does not reuse another bridge's pending ledger.
+
+Bridge protocol: SQLite migration 2 stores bridges and immutable jobs. Atomic claim is at-most-once, with no lease/redelivery. Server restart clears arming and marks active jobs uncertain. Client independently validates exact UTF-8 `payload_json` SHA-256, parsed payload, device, geometry/settings and expiry, journals before SDK interaction and requires running ACK before any SDK operation. Completion requires physical `ready`; uncertain motion is never automatically retried. See [operator and installation contract](silhouette-bridge.md).
 
 ## Go packages (ownership)
 Parent owns model, go.mod/go.sum, server, persistence, HTTP API, jobs, deployment and docs.

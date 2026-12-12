@@ -2,7 +2,7 @@
 
 Preparazione locale di fogli di carte personalizzate: importazione, retro predefinito e override, maschere bianco/vernice, bleed, impaginazione duplex ed export allineati. Go + SQLite + libvips, interfaccia Astro/React/Konva. Nessun servizio cloud o CDN richiesto durante l’uso.
 
-**Solo bozze: il workflow fisico Cameo 5 / Omni O1 non è ancora verificato.** È disponibile un profilo con i crocini estratti dal PDF reale di Silhouette Studio fornito dall’operatore; non sono inventati dal nome della macchina. Nessun comando viene inviato alle macchine e i file non sono job certificati.
+**Workflow fisico Cameo 5 / Omni O1 non ancora verificato.** Sono disponibili il profilo dei crocini estratti dal PDF reale di Silhouette Studio e il workflow senza crocini con jig Fusion. Il bridge locale opzionale può inviare tagli alla Cameo 5, solo dopo armamento locale e conferma esplicita. Omni rimane manuale; i file non sono job certificati.
 
 ## Avvio
 
@@ -138,7 +138,19 @@ I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. I cro
 
 Il jig Fusion ha un fondo e **non è la guida rimovibile A4** descritta sotto. Le tasche sono profonde 0,7 mm: con stock da 0,375 mm le carte rimangono nominalmente 0,325 mm sotto il bordo. Altezza, tenuta e posizione rispetto alla macchina richiedono un provino. Bleed obbligatoriamente zero, senza overspray intenzionale: non è una garanzia di stampa al vivo perfetta.
 
-LBS prepara i file, non invia job nativi alle macchine. In xTool Studio conserva canvas e XY comuni e configura manualmente White Only + Print by grayscale → Color Only → Varnish Only + Print by grayscale. [Istruzioni complete e sorgenti originali del jig](hardware/fusion-omni-mini-5/README.md).
+In xTool Studio conserva canvas e XY comuni e configura manualmente White Only + Print by grayscale → Color Only → Varnish Only + Print by grayscale. [Istruzioni complete e sorgenti originali del jig](hardware/fusion-omni-mini-5/README.md).
+
+### Controllo Cameo da LBS
+
+La scheda **Macchine** associa un bridge locale, scopre dispositivi via Bluetooth LE, verifica modello/firmware e prepara un’anteprima del pretaglio dal progetto salvato. Nessuna porta locale aperta: il bridge interroga LBS via HTTPS. Il taglio richiede dispositivo selezionato, armamento temporaneo sulla workstation e conferma del piano immutabile nella UI; nessuna ripresa automatica dopo errori o riavvii.
+
+```sh
+nix build .#bridge
+./result/bin/lbstudio-bridge doctor
+./result/bin/lbstudio-bridge scan --transport ble
+```
+
+Il runner parte in sola lettura. Installazione, associazione Cloudflare Access, parametri, prova sorvegliata e arresto fisico sono descritti in [Bridge locale Silhouette](docs/silhouette-bridge.md). La verifica fisica della propria Cameo rimane necessaria; non avviare tagli non sorvegliati.
 
 ### Dima A4 stampabile in 3D
 
@@ -187,6 +199,7 @@ Questo incremento implementa il flusso import-to-export richiesto dall’handoff
 - [HEP-23 — verifica fisica](https://linear.app/heph2/issue/HEP-23)
 - [HEP-24 — editor avanzato/calibrazione](https://linear.app/heph2/issue/HEP-24)
 - [HEP-25 — build/deploy](https://linear.app/heph2/issue/HEP-25)
+- [HEP-27 — bridge locale Cameo Bluetooth](https://linear.app/heph2/issue/HEP-27)
 
 [Spec originale](lorebound-handoff/SPEC.md) · [Hardware e calibrazione](docs/hardware.md) · [API e architettura](docs/contracts.md) · [Verifiche eseguite](docs/verification.md)
 

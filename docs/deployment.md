@@ -2,7 +2,7 @@
 
 ## Confini
 
-Applicazione single-user con accesso completo ai progetti da chi può raggiungerla. Non include account, multi-tenancy o autenticazione applicativa. Non esporre direttamente la porta 8080 a Internet. Per hosting remoto usare HTTPS e autenticazione sul reverse proxy, oppure una VPN privata. SQLite richiede un volume locale persistente, una sola istanza; non usare un filesystem di rete o più repliche.
+Applicazione con accesso completo ai progetti da chi può raggiungerla. Non include account, multi-tenancy o autenticazione applicativa degli utenti; i token del bridge sono credenziali ristrette ai soli endpoint agent e non proteggono l’interfaccia. Non esporre direttamente la porta 8080 a Internet. Per hosting remoto usare HTTPS e autenticazione sul reverse proxy, oppure una VPN privata. SQLite richiede un volume locale persistente, una sola istanza; non usare un filesystem di rete o più repliche.
 
 Non è una SPA distribuibile su GitHub Pages/Vercel statico: il backend Go rende gli export e conserva dati e originali. Una VM Docker o un servizio container con volume persistente è sufficiente; nessuna dipendenza cloud obbligatoria.
 
@@ -24,7 +24,7 @@ Dal 11 dicembre 2026 il servizio è disponibile su **https://studio.lorebound.sh
 - Cloudflare Access usa One-time PIN e una allowlist di indirizzi, con sessione di 24 ore. Gli utenti autorizzati condividono tutto lo Studio; non c’è multi-tenancy.
 - Il DNS proxied è un CNAME verso un tunnel dedicato. Il connettore `cloudflared` verifica il JWT Access con team e audience dell’applicazione prima di inoltrare richieste a `127.0.0.1:8081`. Nessuna nuova porta pubblica; il Caddy/API del negozio non è stato modificato.
 - `infra/hosts/gengar/studio.nix` gestisce `lorebound-studio-stack` e `lorebound-studio-tunnel`. Le credenziali del tunnel sono cifrate con agenix e caricate con `LoadCredential`, non inserite in chiaro nel Nix store.
-- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:9dd315c72b85fdf9a3809812e30ae630f9903b173813a1b811c41d776c2c25ae`, sorgente `ec93405`, inclusa la correzione del rientro dal login Access. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
+- `infra/hosts/gengar/studio-compose.yaml` fissa l’immagine multiarch verificata `ghcr.io/heph2/lorebound-print-studio@sha256:56d15e42cf31107fdffdeef0fb180517c370a4560b9f4d4189b393aeea0ba724`, sorgente `358beff`, con workflow Jig Fusion e pretaglio Cameo senza crocini. Volume **`lorebound-print-studio-data`**, limite 2 GiB, massimo 2 CPU condivise con gli altri servizi.
 - Il record DNS è dichiarato in `infra/terraform/cloudflare/studio.tf` e importato nello stato OpenTofu esistente. App Access, allowlist e metodo email si gestiscono nella dashboard Zero Trust, applicazione **Lorebound Print Studio**.
 
 Operazioni sul server, con SSH autorizzato:
@@ -38,6 +38,8 @@ ssh gengar 'curl -fsS http://127.0.0.1:8081/api/health'
 Aggiornamento: verifica la CI, cambia il digest in `studio-compose.yaml`, esegui il backup e applica il flake Gengar seguendo il workflow di `infra`. Non usare il restart del vecchio `lorebound-stack`: quello gestisce il negozio, non Studio.
 
 Primo backup completo eseguito a servizio Studio fermo, con copia fuori dalla VM in `~/.local/share/lorebound-studio/backups/` sulla workstation; verificata l’integrità SQLite dopo estrazione. Copia server in `/var/backups/lorebound-studio/`, permessi 0600. **Non è stata configurata una pianificazione automatica off-host**: ripeti il backup prima di aggiornamenti e dopo lavoro importante. Per un backup completo usa il volume con il nome esplicito sopra, non il volume del Compose locale.
+
+Aggiornamento Jig Fusion del 12 dicembre 2026: [CI 48981550255](https://github.com/heph2/lorebound-print-studio/actions/runs/48981550255) riuscita; build ARM64 e attivazione NixOS eseguite su Gengar. Backup completo prima del deploy, copia off-host e `PRAGMA integrity_check = ok`; tre progetti esistenti invariati dopo l’attivazione. Profilo `fusion-omni-mini-5-v1` disponibile all’origine, container e tunnel attivi, negozio invariato. La regola SSH temporanea limitata all’IP corrente è stata rimossa; Access continua a proteggere il dominio.
 
 La regola SSH aggiunta per il deploy consentiva solo l’IP corrente della workstation e viene rimossa al termine. Il traffico web continua sul tunnel. L’autenticazione macchina della [CLI](cli.md) è stata rimandata; il dominio non ha policy di bypass.
 
@@ -93,7 +95,7 @@ docker compose start studio
 
 Conserva i backup fuori dal repository, con permessi restrittivi e cifratura adatta ai tuoi artwork. Non usare il file appena creato come unico backup: spostalo su un supporto separato.
 
-Prima di aggiornare: backup volume, `git pull`, `docker compose up -d --build`. Le migrazioni SQLite sono transazionali. Un job interrotto dal riavvio è marcato fallito; riavvialo dall’interfaccia. Per rollback ripristina insieme immagine precedente e backup del volume compatibile; non presumere downgrade automatici dello schema.
+Prima di aggiornare: fermare i runner macchina e assicurarsi che non vi siano tagli in corso; backup volume, `git pull`, `docker compose up -d --build`. Le migrazioni SQLite sono transazionali. Un export interrotto dal riavvio è marcato fallito e può essere rigenerato; un job macchina attivo diventa **incerto e non viene ridistribuito**: ispezionare macchina/materiale, non riavviare automaticamente il taglio. Per rollback ripristina insieme immagine precedente e backup del volume compatibile; non presumere downgrade automatici dello schema. Configurazioni e journal privati dei bridge locali non risiedono nel volume server: conservarli separatamente senza versionarli.
 
 ## Colore e risorse
 

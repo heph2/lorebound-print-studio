@@ -1,0 +1,6 @@
+# External SDK is NOT vendored: fablabnbg/inkscape-silhouette
+# revision bd63aa85efcfdb37e4a62aeb8c2a3b007bcd3025 (GPLv2).
+# Supply its checkout with --driver-path or the Nix wrapper. Python >=3.10.
+bleak>=0.21,<3
+pyusb>=1.2,<2
+libusb1>=3.1,<4

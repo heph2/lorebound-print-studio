@@ -165,3 +165,17 @@ Attivata la build locale su porta 8088 conservando il volume Compose. Il tentati
 
 Nessuna prova fisica di importazione in Silhouette/xTool Studio, taglio, fit FDM, tenuta delle carte, altezza, adesione/cura, stampa al vivo o registro duplex è stata eseguita. Il supporto nominale da 0,375 mm resta sotto il bordo della tasca: richiede controllo reale, non un’altezza certificata dal CAD.
 
+
+## Produzione Jig e bridge Bluetooth — 12 dicembre 2026
+
+Il limite di deploy del paragrafo precedente è risolto: CI `48981550255`, sorgente `358beff`, manifest multiarch `sha256:56d15e42cf31107fdffdeef0fb180517c370a4560b9f4d4189b393aeea0ba724`. Attivato su Gengar tramite infra `65e4f80`, dopo backup completo copiato off-host e integrità SQLite `ok`. I tre progetti esistenti sono identici prima/dopo; container/tunnel attivi, negozio invariato, Access ancora obbligatorio. Rimossa la regola SSH temporanea.
+
+Per il bridge: passati 19 test Python di sicurezza e i test Go mirati `TestBridge|TestCut` in engine/server; build Go e Astro/TypeScript riuscita, zero errori/warning frontend. Verificati claim/conferma concorrenti, scope/revoca credenziali, ownership dei job, scadenza, migrazione e recupero dopo riavvio, geometria e approssimazione delle curve, mancato replay dopo ACK perso, errori parziali/timeout, armamento temporaneo e rifiuto di dispositivo/firmware non supportati. Il controllo scope preserva gli header Basic inoltrati da un reverse proxy autenticante.
+
+Costruito il pacchetto Nix x86_64-linux con driver esterno fissato. CLI `doctor` eseguita; `lbstudio-bridge` disponibile localmente. Discovery BLE reale completata senza dispositivi Cameo rilevati. Nessun probe, connessione o taglio fisico eseguito. Corretto un conflitto con la directory della CLI preesistente: configurazione privata dedicata, senza cambiare permessi della directory condivisa.
+
+Contro un container isolato con dati temporanei: pairing dalla UI con token nascosto e file 0600, runner reale in sola lettura, heartbeat e job discovery BLE completato attraverso l’intero protocollo. Piano reale Go di nove sagome validato indipendentemente dal client Python: SHA-256 esatto, curve chiuse, origine A4 7,5/13,5 mm; annullato senza dispatch. Lettura agent del job terminale conserva lo stato completato.
+
+In Chromium gestito verificati stato online/non armato, history, anteprima di nove polilinee, avvio disabilitato senza armamento, annullamento e lingua inglese; nessun errore browser. **Solo per esercitare l’anteprima**, discovery/probe del dispositivo etichettato `SOFTWARE FIXTURE — NON CONNESSA` sono stati forniti via API nel container isolato: non sono evidenza di firmware o hardware reali. Runner fermato e nessun taglio confermato.
+
+La compatibilità fisica Cameo, parametri materiale, origine sul tappetino, precisione, fit del jig e stampa Omni rimangono in HEP-23. L’integrazione software è tracciata in HEP-27.
