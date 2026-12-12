@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	"github.com/davidbyttow/govips/v2/vips"
+	"github.com/heph2/lorebound-print-studio/backend/internal/jig"
 	"github.com/heph2/lorebound-print-studio/backend/internal/model"
 	"github.com/heph2/lorebound-print-studio/backend/internal/registration"
 )
@@ -74,6 +75,14 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 	if err != nil {
 		return err
 	}
+	var jigReference *jig.Profile
+	if p.Profile.Jig != "" {
+		ref, ok := jig.Lookup(p.Profile.Jig)
+		if !ok {
+			return fmt.Errorf("unknown jig profile %q", p.Profile.Jig)
+		}
+		jigReference = &ref
+	}
 	patches, err := registrationPatches(ctx, p)
 	if err != nil {
 		return err
@@ -94,6 +103,9 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 	completed := 0
 	for _, sheet := range layout.Sheets {
 		prefix := fmt.Sprintf("sheet-%03d/", sheet.Index)
+		if jigReference != nil {
+			prefix = fmt.Sprintf("batch-%03d/", sheet.Index)
+		}
 		proofs := [][]byte{}
 		for _, side := range []string{"front", "back"} {
 			for _, layer := range []string{"color", "white", "varnish"} {
@@ -135,12 +147,18 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 				}
 				completed++
 				if progress != nil {
-					progress(float64(completed)/float64(len(layout.Sheets)*6+1), fmt.Sprintf("Sheet %d: %s %s", sheet.Index, side, layer))
+					unit := "Sheet"
+					if jigReference != nil {
+						unit = "Batch"
+					}
+					progress(float64(completed)/float64(len(layout.Sheets)*6+1), fmt.Sprintf("%s %d: %s %s", unit, sheet.Index, side, layer))
 				}
 			}
 		}
-		if err = b.bytes(prefix+"cut.svg", []byte(cutSVG(p, sheet))); err != nil {
-			return err
+		if jigReference == nil {
+			if err = b.bytes(prefix+"cut.svg", []byte(cutSVG(p, sheet))); err != nil {
+				return err
+			}
 		}
 		if err = b.bytes(prefix+"proof.pdf", proofPDF(p, proofs)); err != nil {
 			return err
@@ -153,6 +171,12 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 		}
 	}
 	readme := "LOREBOUND PRINT STUDIO — DRAFT EXPORT\n\nHardware unverified. Print proof.pdf at actual size, never fit-to-page. Calibration targets are generic asymmetric measurement aids, NOT machine registration marks and NOT cut files.\n\nEach sheet contains six aligned full-page PNG layers. Color uses straight RGBA transparency; masks are grayscale coverage: black=0/no ink, white=255/full ink. Imported grayscale is multiplied by its own alpha; inversion occurs before alpha multiplication. Missing backs leave transparent color and zero masks. All sides share one canonical geometry and absolute rounded pixel edges. Long flip reflects slot X; short flip reflects slot Y; artwork is never mirrored or rotated. Offsets affect each corresponding side's artwork, not fixed registration patches. Cut paths stay in front coordinates.\n\nArtwork sources are EXIF-oriented and ICC-normalized to sRGB using libvips, then Lanczos3 resampled. Imported masks use the artwork's normalized fit/fill transform (normalized full-image coordinates). Extend clamps at trim edges; mirror reflects at trim edges; none clips at trim; scale fits/fills the bleed rectangle and can crop artwork. Source-already-includes-bleed is unsupported because this model has no crop box. Rounded bleed is clipped independently from the canonical cut.\n\nInteger DPI from 72 through 1200 is supported, at most 150 megapixels per page using actual rounded pixel dimensions; page dimensions must be positive and at most 500 mm per edge. Source and resampled images are limited to 50 megapixels; one canvas and one artwork source per step. Previews/proofs are reduced resolution and use the exact rendered color canvas. SVG cut files contain only closed paths, no marks. All measured physical alignment and software import scale remain operator checks.\n"
+	if jigReference != nil {
+		if err = exportJig(&b, p, layout, *jigReference, cards); err != nil {
+			return err
+		}
+		readme = jigReadme
+	}
 	var registrationReference *registration.Profile
 	if ref, ok := registration.Lookup(p.Profile.Registration); ok {
 		registrationReference = &ref
@@ -208,7 +232,14 @@ The calibration-*.svg files are measurement targets, NOT Cameo 5 registration ma
 		Software     string                 `json:"software"`
 		Polarity     string                 `json:"mask_polarity"`
 		Registration *registration.Profile  `json:"registration_reference,omitempty"`
-	}{1, true, p, layout, assets, bounds.Dx(), bounds.Dy(), findings, b.hashes, "Lorebound Print Studio / govips v2.16.0 / libvips " + vips.Version, "0=none,255=full; imported grayscale multiplied by alpha", registrationReference}
+		Jig          *jig.Profile           `json:"jig_profile,omitempty"`
+	}{
+		Schema: 1, Draft: true, Project: p, Layout: layout, Assets: assets,
+		PixelWidth: bounds.Dx(), PixelHeight: bounds.Dy(), Warnings: findings,
+		Hashes: b.hashes, Software: "Lorebound Print Studio / govips v2.16.0 / libvips " + vips.Version,
+		Polarity:     "0=none,255=full; imported grayscale multiplied by alpha",
+		Registration: registrationReference, Jig: jigReference,
+	}
 	data, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return err
@@ -263,7 +294,11 @@ func cutSVG(p model.Project, s model.Sheet) string {
 		if rad == 0 {
 			fmt.Fprintf(&b, `<path fill="none" stroke="black" stroke-width="0.1" d="M %.3f %.3f h %.3f v %.3f h %.3f Z"/>`, x, y, w, h, -w)
 		} else {
-			fmt.Fprintf(&b, `<path fill="none" stroke="black" stroke-width="0.1" d="M %.3f %.3f H %.3f A %[5].3f %[5].3f 0 0 1 %[6].3f %[7].3f V %[8].3f A %[5].3f %[5].3f 0 0 1 %[3].3f %[9].3f H %[1].3f A %[5].3f %[5].3f 0 0 1 %[10].3f %[8].3f V %[7].3f A %[5].3f %[5].3f 0 0 1 %[1].3f %[2].3f Z"/>`, x+rad, y, x+w-rad, h, rad, x+w, y+rad, y+h-rad, y+h, x)
+			fmt.Fprintf(&b, `<path fill="none" stroke="black" stroke-width="0.1" d="M %.3f %.3f H %.3f`, x+rad, y, x+w-rad)
+			fmt.Fprintf(&b, ` A %.3f %.3f 0 0 1 %.3f %.3f V %.3f`, rad, rad, x+w, y+rad, y+h-rad)
+			fmt.Fprintf(&b, ` A %.3f %.3f 0 0 1 %.3f %.3f H %.3f`, rad, rad, x+w-rad, y+h, x+rad)
+			fmt.Fprintf(&b, ` A %.3f %.3f 0 0 1 %.3f %.3f V %.3f`, rad, rad, x, y+h-rad, y+rad)
+			fmt.Fprintf(&b, ` A %.3f %.3f 0 0 1 %.3f %.3f Z"/>`, rad, rad, x+rad, y)
 		}
 	}
 	b.WriteString("</svg>")

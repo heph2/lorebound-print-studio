@@ -182,7 +182,10 @@ def parser():
             command.add_argument('--file', required=True, help='Full project JSON including its revision; - for stdin')
         if name == 'set':
             command.add_argument('--dpi', type=int)
-            command.add_argument('--registration', help='Reference ID, or none')
+            workflow = command.add_mutually_exclusive_group()
+            workflow.add_argument('--registration', help='Reference ID, or none')
+            workflow.add_argument('--jig', help='Pre-cut jig profile ID, or none for normal A4')
+    commands.add_parser('jigs', help='List measured pre-cut fixture profiles')
     assets = commands.add_parser('assets').add_subparsers(dest='action', required=True)
     assets.add_parser('list')
     assets.add_parser('upload').add_argument('files', nargs='+')
@@ -217,6 +220,8 @@ def run(client, args):
     command = args.command
     if command in ('health', 'profiles'):
         return client.call('GET', '/api/health' if command == 'health' else '/api/registration-profiles')
+    if command == 'jigs':
+        return client.call('GET', '/api/jig-profiles')
     if command == 'projects':
         action = args.action
         if action == 'list':
@@ -235,17 +240,44 @@ def run(client, args):
             if project.get('id') != args.id:
                 raise ClientError('Project ID differs from the JSON file')
         else:
-            if args.dpi is None and args.registration is None:
-                raise ClientError('Specify --dpi or --registration')
+            if args.dpi is None and args.registration is None and args.jig is None:
+                raise ClientError('Specify --dpi, --registration or --jig')
             project = client.call('GET', path)
             if args.dpi is not None:
                 project['dpi'] = args.dpi
+            if args.jig is not None:
+                selected = '' if args.jig == 'none' else args.jig
+                reference = None
+                if selected:
+                    reference = next((r for r in client.call('GET', '/api/jig-profiles') if r['id'] == selected), None)
+                    if reference is None:
+                        raise ClientError('Unknown jig profile')
+                project['profile'].update({
+                    'id': selected or 'a4-draft',
+                    'jig': selected, 'registration': '', 'verified': False,
+                    'name': reference['name'] if reference else 'A4 · bozza senza crocini',
+                    'version': reference['version'] if reference else 1,
+                    'page_width': reference['page_width'] if reference else 210000,
+                    'page_height': reference['page_height'] if reference else 297000,
+                    'margin': 0 if reference else 5000,
+                    'gap': 0 if reference else 3000, 'exclusions': [],
+                })
+                project['front_offset'] = {'x': 0, 'y': 0}
+                project['back_offset'] = {'x': 0, 'y': 0}
+                if reference:
+                    project['geometry'].update({
+                        'width': reference['card_width'], 'height': reference['card_height'], 'bleed': 0,
+                    })
+                    half = min(reference['card_width'], reference['card_height']) // 2
+                    project['geometry']['radius'] = min(project['geometry']['radius'], half)
+                    project['geometry']['safe'] = min(project['geometry']['safe'], half - 1)
             if args.registration is not None:
                 selected = '' if args.registration == 'none' else args.registration
                 if selected:
                     reference = next((r for r in client.call('GET', '/api/registration-profiles') if r['id'] == selected), None)
                     if reference is None:
                         raise ClientError('Unknown registration reference')
+                    project['profile']['jig'] = ''
                     project['profile'].update({key: reference[key] for key in ('name', 'page_width', 'page_height')})
                 project['profile']['registration'] = selected
         return client.call('PATCH', path, project)

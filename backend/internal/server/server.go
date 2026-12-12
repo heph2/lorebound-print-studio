@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/heph2/lorebound-print-studio/backend/internal/engine"
 	"github.com/heph2/lorebound-print-studio/backend/internal/importer"
+	"github.com/heph2/lorebound-print-studio/backend/internal/jig"
 	"github.com/heph2/lorebound-print-studio/backend/internal/model"
 	"github.com/heph2/lorebound-print-studio/backend/internal/registration"
 )
@@ -126,6 +127,9 @@ func (s *Server) Handler() http.Handler {
 		jsonResponse(w, http.StatusOK, registration.Catalog())
 	})
 	m.HandleFunc("GET /api/registration-profiles/{id}/{file}", s.registrationFile)
+	m.HandleFunc("GET /api/jig-profiles", func(w http.ResponseWriter, r *http.Request) {
+		jsonResponse(w, http.StatusOK, jig.Catalog())
+	})
 	m.HandleFunc("POST /api/layout", s.layout)
 	m.HandleFunc("POST /api/preflight", s.preflight)
 	m.HandleFunc("POST /api/exports", s.export)

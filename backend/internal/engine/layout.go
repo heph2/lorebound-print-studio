@@ -16,6 +16,14 @@ const (
 // ValidateRaster bounds allocation using the same rounded edges as rendering.
 // Check DPI and physical dimensions before converting either dimension to pixels.
 func ValidateRaster(p model.Project) error {
+	if p.Profile.Jig != "" {
+		if err := validateLayout(p); err != nil {
+			return err
+		}
+		if _, err := validateJigLayout(p); err != nil {
+			return err
+		}
+	}
 	if err := validateRegistration(p.Profile); err != nil {
 		return err
 	}
@@ -83,28 +91,58 @@ func allowedRegistration(r model.Rect, ref registration.Profile) bool {
 	return true
 }
 
-// Layout keeps cut dimensions canonical. Slots reserve independent bleed on all sides.
-func Layout(p model.Project) (model.LayoutResult, error) {
-	r := model.LayoutResult{Sheets: []model.Sheet{}}
-	if err := validateRegistration(p.Profile); err != nil {
-		return r, err
+// validateLayout shares geometry and quantity rules between sheet and jig layouts.
+func validateLayout(p model.Project) error {
+	if p.Profile.Jig != "" && p.Profile.Registration != "" {
+		return fmt.Errorf("jig pre-cut mode cannot include registration marks")
 	}
-	ref, _ := registration.Lookup(p.Profile.Registration)
+	if err := validateRegistration(p.Profile); err != nil {
+		return err
+	}
 	g, pr := p.Geometry, p.Profile
 	if g.Width <= 0 || g.Height <= 0 || g.Width > 1000000 || g.Height > 1000000 || g.Bleed < 0 || g.Bleed > 50000 || g.Radius < 0 || g.Radius > min(g.Width, g.Height)/2 || g.Safe < 0 || g.Safe > min(g.Width, g.Height)/2 {
-		return r, fmt.Errorf("invalid card geometry")
+		return fmt.Errorf("invalid card geometry")
 	}
 	if pr.PageWidth <= 0 || pr.PageHeight <= 0 || pr.PageWidth > 1000000 || pr.PageHeight > 1000000 || pr.Margin < 0 || pr.Gap < 0 || pr.Margin*2 >= min(pr.PageWidth, pr.PageHeight) {
-		return r, fmt.Errorf("invalid page profile")
+		return fmt.Errorf("invalid page profile")
 	}
 	if p.Flip != "long" && p.Flip != "short" {
-		return r, fmt.Errorf("flip must be long or short")
+		return fmt.Errorf("flip must be long or short")
 	}
 	for _, e := range pr.Exclusions {
 		if e.Width <= 0 || e.Height <= 0 || e.X < 0 || e.Y < 0 || e.X+e.Width > pr.PageWidth || e.Y+e.Height > pr.PageHeight {
-			return r, fmt.Errorf("invalid exclusion rectangle")
+			return fmt.Errorf("invalid exclusion rectangle")
 		}
 	}
+	total := 0
+	ids := map[string]bool{}
+	for _, c := range p.Cards {
+		if c.ID == "" || ids[c.ID] {
+			return fmt.Errorf("card IDs must be nonempty and unique")
+		}
+		ids[c.ID] = true
+		if c.Quantity < 1 || c.Quantity > 10000 {
+			return fmt.Errorf("quantity must be 1..10000")
+		}
+		total += c.Quantity
+		if total > 10000 {
+			return fmt.Errorf("project exceeds 10000 copies")
+		}
+	}
+	return nil
+}
+
+// Layout keeps cut dimensions canonical. Slots reserve independent bleed on all sides.
+func Layout(p model.Project) (model.LayoutResult, error) {
+	r := model.LayoutResult{Sheets: []model.Sheet{}}
+	if err := validateLayout(p); err != nil {
+		return r, err
+	}
+	if p.Profile.Jig != "" {
+		return layoutJig(p)
+	}
+	ref, _ := registration.Lookup(p.Profile.Registration)
+	g, pr := p.Geometry, p.Profile
 	sw, sh := g.Width+2*g.Bleed, g.Height+2*g.Bleed
 	r.Columns = (pr.PageWidth - 2*pr.Margin + pr.Gap) / (sw + pr.Gap)
 	r.Rows = (pr.PageHeight - 2*pr.Margin + pr.Gap) / (sh + pr.Gap)
@@ -136,21 +174,6 @@ func Layout(p model.Project) (model.LayoutResult, error) {
 	}
 	if r.Capacity < 9 {
 		r.Reason = "Fewer than nine slots fit the full-size cards, bleed, margins, exclusions and duplex offsets."
-	}
-	total := 0
-	ids := map[string]bool{}
-	for _, c := range p.Cards {
-		if c.ID == "" || ids[c.ID] {
-			return r, fmt.Errorf("card IDs must be nonempty and unique")
-		}
-		ids[c.ID] = true
-		if c.Quantity < 1 || c.Quantity > 10000 {
-			return r, fmt.Errorf("quantity must be 1..10000")
-		}
-		total += c.Quantity
-		if total > 10000 {
-			return r, fmt.Errorf("project exceeds 10000 copies")
-		}
 	}
 	n := 0
 	for _, c := range p.Cards {
@@ -197,10 +220,18 @@ func Preflight(p model.Project, assets map[string]model.Asset) []model.Finding {
 		}
 		add(code, "error", err.Error(), "", field)
 	}
-	add("draft", "warning", "Draft only: hardware registration, cutting and duplex alignment are not physically verified.", "", "profile")
-	if p.Profile.Registration == "" {
+	if p.Profile.Jig != "" {
+		add("draft", "warning", "Draft only: jig fit, printing, curing and individual-card front/back alignment are not physically verified.", "", "profile")
+		add("jig_workflow", "warning", "Pre-cut blank cards on the separate A4 9-up sheets, then load up to five pockets per print batch. Follow loading.csv; flip each card individually into the same pocket for its back, never flip the whole jig.", "", "profile.jig")
+		add("jig_stock", "warning", "The nominal 0.7 mm recess is deeper than the nominal 0.375 mm stock. Measure the actual stock, recess, 5 mm insert and complete loaded assembly; confirm head clearance and suitability before printing.", "", "profile.jig")
+		add("jig_overspray", "warning", "Pre-cut cards require zero overspray: no bleed, and every color, white and varnish layer must stay inside the card boundary.", "", "geometry.bleed")
+		add("jig_calibration", "warning", "Load card blanks against each pocket's LEFT and BOTTOM edges, with circular finger notches at TOP. Use the complete 324 × 107.9 mm canvas for manual Studio XY calibration; its top-left artwork origin is not a verified machine origin. Confirm bed orientation, stock thickness and front/back offsets physically.", "", "profile.jig")
+	} else {
+		add("draft", "warning", "Draft only: hardware registration, cutting and duplex alignment are not physically verified.", "", "profile")
+	}
+	if p.Profile.Jig == "" && p.Profile.Registration == "" {
 		add("no_registration", "warning", "No printer/cutter registration marks are included.", "", "profile.registration")
-	} else if ref, ok := registration.Lookup(p.Profile.Registration); ok {
+	} else if ref, ok := registration.Lookup(p.Profile.Registration); p.Profile.Jig == "" && ok {
 		if !ref.HardwareVerified {
 			add("registration_hardware", "warning", "Reference patches are included, but hardware registration and cutting are not physically verified.", "", "profile.registration")
 		}

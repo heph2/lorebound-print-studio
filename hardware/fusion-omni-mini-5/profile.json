@@ -1,0 +1,47 @@
+{
+  "id": "fusion-omni-mini-5-v1",
+  "name": "Fusion · Omni Mini · 5 carte",
+  "version": 1,
+  "page_width": 324000,
+  "page_height": 107900,
+  "card_width": 63000,
+  "card_height": 88000,
+  "pocket_depth": 700,
+  "stock_thickness": 375,
+  "insert_thickness": 5000,
+  "pockets": [
+    {
+      "x": 1250,
+      "y": 13600,
+      "width": 63300,
+      "height": 88300
+    },
+    {
+      "x": 65800,
+      "y": 13600,
+      "width": 63300,
+      "height": 88300
+    },
+    {
+      "x": 130350,
+      "y": 13600,
+      "width": 63300,
+      "height": 88300
+    },
+    {
+      "x": 194900,
+      "y": 13600,
+      "width": 63300,
+      "height": 88300
+    },
+    {
+      "x": 259450,
+      "y": 13600,
+      "width": 63300,
+      "height": 88300
+    }
+  ],
+  "source_sha256": "aa0050b5ee58a089421d9373b57e571d80ea746be11a48e8d656272791ce1b7e",
+  "source_filename": "Jig Omni.step",
+  "hardware_verified": false
+}

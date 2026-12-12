@@ -44,6 +44,9 @@ lbstudio profiles
 lbstudio projects set PROJECT_ID --dpi 900
 lbstudio projects set PROJECT_ID --registration silhouette-a4-87c56d0e-v1
 lbstudio projects set PROJECT_ID --registration none
+lbstudio jigs
+lbstudio projects set PROJECT_ID --jig fusion-omni-mini-5-v1 --dpi 600
+lbstudio projects set PROJECT_ID --jig none
 lbstudio layout PROJECT_ID
 lbstudio preflight PROJECT_ID
 
@@ -58,6 +61,8 @@ lbstudio restore progetto.zip
 ```
 
 Selezionare un riferimento imposta le sue dimensioni fisiche; rimuoverlo non modifica automaticamente il formato corrente. Gli export restano bozze, come nell’app. L’export atteso segue gli eventi SSE; `--no-wait` restituisce subito il job. Interrompere la CLI **non annulla** un export già inviato: usa `jobs cancel`. `--timeout` regola il timeout socket, predefinito 120 secondi.
+
+`jigs` elenca i profili dei supporti pretagliati. `--jig fusion-omni-mini-5-v1` configura il jig Fusion a cinque tasche: canvas 324×107,9 mm, carta 63×88 mm, bleed zero, nessun crocino, offset/esclusioni azzerati. `--jig none` torna a un A4 normale. `--jig` e `--registration` sono mutuamente esclusivi nella stessa chiamata. Quantità, immagini e DPI non vengono ridotti per adattare le carte. Il layout restituisce caricamenti da cinque e fogli A4 di pretaglio separati; lo ZIP include DXF/SVG equivalenti, PNG e distinta. [Procedura fisica e calibrazione](../hardware/fusion-omni-mini-5/README.md).
 
 I download vengono scritti in un file temporaneo privato e pubblicati solo dopo la ricezione completa. Un download fallito non sovrascrive il file precedente.
 

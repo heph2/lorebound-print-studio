@@ -48,6 +48,7 @@ type Profile struct {
 	Verified       bool   `json:"verified"`
 	ReferenceAsset string `json:"reference_asset"`
 	Registration   string `json:"registration,omitempty"`
+	Jig            string `json:"jig,omitempty"`
 	Notes          string `json:"notes"`
 }
 type Project struct {
@@ -76,22 +77,25 @@ type Asset struct {
 	Hash   string `json:"hash"`
 }
 type Placement struct {
-	CardID string `json:"card_id"`
-	Copy   int    `json:"copy"`
-	Slot   int    `json:"slot"`
-	Front  Rect   `json:"front"`
-	Back   Rect   `json:"back"`
+	CardID   string `json:"card_id"`
+	Copy     int    `json:"copy"`
+	Slot     int    `json:"slot"`
+	Front    Rect   `json:"front"`
+	Back     Rect   `json:"back"`
+	CutSheet int    `json:"cut_sheet,omitempty"`
+	CutSlot  int    `json:"cut_slot,omitempty"`
 }
 type Sheet struct {
 	Index      int         `json:"index"`
 	Placements []Placement `json:"placements"`
 }
 type LayoutResult struct {
-	Sheets   []Sheet `json:"sheets"`
-	Capacity int     `json:"capacity"`
-	Columns  int     `json:"columns"`
-	Rows     int     `json:"rows"`
-	Reason   string  `json:"reason"`
+	Sheets    []Sheet `json:"sheets"`
+	Capacity  int     `json:"capacity"`
+	Columns   int     `json:"columns"`
+	Rows      int     `json:"rows"`
+	Reason    string  `json:"reason"`
+	CutSheets []Sheet `json:"cut_sheets,omitempty"`
 }
 type Finding struct {
 	Code     string `json:"code"`

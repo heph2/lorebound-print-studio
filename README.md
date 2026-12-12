@@ -127,6 +127,19 @@ Per un **provino di carta foil osservata dal lato stampato**:
 
 I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. I crocini del PDF reale sono disponibili scegliendo il riferimento in Registrazione; non sostituirli con i target generici.
 
+### Tagliare prima, stampare sul jig Mini
+
+È disponibile il workflow **Pre-taglio → Fusion · Omni Mini · 5 carte**, ricavato dallo STEP del jig fornito. In **Impostazioni → Flusso di lavoro** selezionalo dopo l’importazione delle immagini.
+
+- **Cameo:** supporti vuoti 63×88 mm in griglia A4 3×3, senza crocini. Export **DXF per Studio Basic** e **SVG per Designer o superiore**: sono gli stessi tagli, importare un solo formato.
+- **Omni Mini:** cinque tasche reali per caricamento, canvas fisso **324×107,9 mm**. Nove carte producono due caricamenti **5+4**, con PNG full-canvas allineati bianco, colore e vernice per fronte/retro.
+- **Distinta:** `loading.csv` associa ogni carta/copia al foglio di pretaglio e alla tasca; `jig/placement-guide.svg` mostra orientamento e battute, ma non è un file da stampare o tagliare.
+- **Registro:** accostare le carte a sinistra e in basso, lato incavi circolari in alto. Per il retro girare ogni carta individualmente e rimetterla nella stessa tasca, non ribaltare il vassoio.
+
+Il jig Fusion ha un fondo e **non è la guida rimovibile A4** descritta sotto. Le tasche sono profonde 0,7 mm: con stock da 0,375 mm le carte rimangono nominalmente 0,325 mm sotto il bordo. Altezza, tenuta e posizione rispetto alla macchina richiedono un provino. Bleed obbligatoriamente zero, senza overspray intenzionale: non è una garanzia di stampa al vivo perfetta.
+
+LBS prepara i file, non invia job nativi alle macchine. In xTool Studio conserva canvas e XY comuni e configura manualmente White Only + Print by grayscale → Color Only → Varnish Only + Print by grayscale. [Istruzioni complete e sorgenti originali del jig](hardware/fusion-omni-mini-5/README.md).
+
 ### Dima A4 stampabile in 3D
 
 In [`hardware/a4-loading-jig/`](hardware/a4-loading-jig/) trovi progetto parametrico SolidCraft, STEP, STL e istruzioni di stampa/assemblaggio per una **guida rimovibile** sul tappetino adesivo del piatto standard O1. Tutti i pezzi entrano nella A1 Mini; stampare due angoli A, due B e quattro piastrine.

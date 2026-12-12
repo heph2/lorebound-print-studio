@@ -5,6 +5,7 @@ import { previewURL } from '../lib/model';
 import type { Locale } from '../lib/i18n';
 import { text } from '../lib/i18n';
 import { registrationURL, useRegistrationProfiles, type RegistrationMark } from '../lib/registration';
+import { useJigProfiles } from '../lib/jig';
 
 function useImage(src: string) {
   const [image, setImage] = useState<HTMLImageElement>();
@@ -49,7 +50,10 @@ function CardShape({ project, card, rect, side, layer, selected, select, guides 
 export default function Preview({ project, sheet, card, side, layer, selected, onSelect, locale, guides = true }: { project: Project; sheet?: Sheet; card?: Card; side: SideKey; layer: LayerKey; selected?: string; onSelect?: (id: string) => void; locale: Locale; guides?: boolean }) {
   const container = useRef<HTMLDivElement>(null); const [width, setWidth] = useState(600); const [zoom, setZoom] = useState(100);
   useEffect(() => { if (!container.current) return; const observer = new ResizeObserver(entries => setWidth(entries[0].contentRect.width)); observer.observe(container.current); return () => observer.disconnect(); }, []);
-  const showRegistration = !card && side === 'front' && !!project.profile.registration;
+  const jig = !card && !!project.profile.jig;
+  const { profiles: jigs, loading: jigLoading, error: jigError } = useJigProfiles(jig);
+  const jigProfile = jigs.find(value => value.id === project.profile.jig);
+  const showRegistration = !jig && !card && side === 'front' && !!project.profile.registration;
   const { profiles, loading: registrationLoading, error: registrationError } = useRegistrationProfiles(showRegistration);
   const registration = showRegistration ? profiles.find(profile => profile.id === project.profile.registration) : undefined;
   const pageWidth = card ? project.geometry.width + project.geometry.bleed * 2 + 16000 : project.profile.page_width;
@@ -65,11 +69,16 @@ export default function Preview({ project, sheet, card, side, layer, selected, o
       {!card && ticks(pageWidth).map(value => <Group key={'x' + value}><Line points={[padding + value * scale, padding - 7, padding + value * scale, padding - 2]} stroke="#777e78" /><Text x={padding + value * scale - 7} y={padding - 22} text={String(value / 1000)} fontSize={9} fill="#737a74" /></Group>)}
       {!card && ticks(pageHeight).map(value => <Group key={'y' + value}><Line points={[padding - 7, padding + value * scale, padding - 2, padding + value * scale]} stroke="#777e78" /><Text x={1} y={padding + value * scale - 5} text={String(value / 1000)} fontSize={9} fill="#737a74" /></Group>)}
     </Layer><Layer x={padding} y={padding} scaleX={scale} scaleY={scale}>
-      {!card && <><Rect x={project.profile.margin} y={project.profile.margin} width={Math.max(0, pageWidth - project.profile.margin * 2)} height={Math.max(0, pageHeight - project.profile.margin * 2)} stroke="#a1aba2" strokeWidth={150} dash={[1800, 1000]} />{(project.profile.exclusions || []).map((rect, index) => <Group key={index}><Rect {...rect} fill="#ac39402a" stroke="#ac3940" strokeWidth={220} dash={[1000, 600]} /><Text x={rect.x + 1000} y={rect.y + 1000} text={text(locale, 'ESCLUSIONE', 'EXCLUSION')} fontSize={2000} fill="#ac3940" /></Group>)}</>}
+      {!card && !jig && <><Rect x={project.profile.margin} y={project.profile.margin} width={Math.max(0, pageWidth - project.profile.margin * 2)} height={Math.max(0, pageHeight - project.profile.margin * 2)} stroke="#a1aba2" strokeWidth={150} dash={[1800, 1000]} />{(project.profile.exclusions || []).map((rect, index) => <Group key={index}><Rect {...rect} fill="#ac39402a" stroke="#ac3940" strokeWidth={220} dash={[1000, 600]} /><Text x={rect.x + 1000} y={rect.y + 1000} text={text(locale, 'ESCLUSIONE', 'EXCLUSION')} fontSize={2000} fill="#ac3940" /></Group>)}</>}
+      {jigProfile && <Group listening={false}><Text x={1500} y={3000} text={text(locale, 'TOP · LATO INCAVI CIRCOLARI · SINISTRA / BASSO', 'TOP · CIRCULAR FINGER-NOTCH SIDE · LEFT / BOTTOM')} fontSize={3200} fill="#28635a" />{jigProfile.pockets.map((pocket, index) => <Group key={index}><Rect {...pocket} stroke="#28635a" strokeWidth={500} fill="#d7e5df" /><Text x={pocket.x + 1500} y={pocket.y + 35000} width={pocket.width - 3000} text={text(locale, 'Tasca', 'Slot') + ' ' + (index + 1) + (sheet?.placements.some(value => value.slot === index) ? '' : '\n' + text(locale, 'VUOTA', 'EMPTY'))} align="center" fontSize={4000} fill="#28635a" /></Group>)}</Group>}
       {card ? <CardShape project={project} card={card} rect={cardRect} side={side} layer={layer} guides={guides} /> : (sheet?.placements || []).map((placement: Placement) => { const placedCard = project.cards.find(value => value.id === placement.card_id); return placedCard ? <CardShape key={placement.slot + '-' + placement.card_id + '-' + placement.copy} project={project} card={placedCard} rect={placement[side]} side={side} layer={layer} selected={selected === placedCard.id} select={() => onSelect?.(placedCard.id)} guides={guides} /> : null; })}
+      {jigProfile && jigProfile.pockets.map((pocket, index) => <Text key={'slot-' + index} x={pocket.x} y={pocket.y + pocket.height + 600} width={pocket.width} text={text(locale, 'Tasca', 'Slot') + ' ' + (index + 1)} align="center" fontSize={2400} fill="#28635a" listening={false} />)}
       {registration?.marks.map(mark => <ReferencePatch key={registration.id + '/' + mark.file} id={registration.id} mark={mark} layer={layer} guides={guides} />)}
     </Layer></Stage>
   </div><div className="preview-caption"><span><i className="legend bleed" />{text(locale, 'Abbondanza', 'Bleed')}</span><span><i className="legend safe" />{text(locale, 'Area sicura', 'Safe area')}</span><span>{(pageWidth / 1000).toLocaleString(locale)} × {(pageHeight / 1000).toLocaleString(locale)} mm</span></div>
+  {jig && <p className="fine-print">{text(locale, 'Guide di carico, non stampate né tagliate. TOP indica il lato degli incavi circolari. Gira le singole carte nella stessa tasca.', 'Loading guides, not printed or cut. TOP marks the circular finger-notch side. Flip individual cards in the same pocket.')}</p>}
+  {jig && jigLoading && <p role="status">{text(locale, 'Caricamento tasche…', 'Loading pockets…')}</p>}
+  {jig && (jigError || (!jigLoading && !jigProfile)) && <p role="alert">{text(locale, 'Profilo dima non disponibile.', 'Jig profile unavailable.')} {jigError}</p>}
   {showRegistration && <p className="fine-print">{text(locale, 'Riferimento solo fronte: colore raster originale, intere toppe bianche nel bianco, nessun crocino nella vernice. Posizioni fisse indipendenti dagli offset; eventuali contorni tratteggiati sono guide delle toppe, non zone Studio verificate.', 'Front-only reference: original raster color, full white patches in white, no marks in varnish. Fixed positions independent of offsets; dashed patch outlines are guides, not verified Studio zones.')}</p>}
   {showRegistration && registrationLoading && <p className="fine-print" role="status">{text(locale, 'Caricamento riferimento…', 'Loading reference…')}</p>}
   {showRegistration && (registrationError || (!registrationLoading && !registration)) && <p className="fine-print" role="alert">{text(locale, 'Riferimento non disponibile: i crocini non possono essere mostrati.', 'Reference unavailable: marks cannot be shown.')} {registrationError}</p>}

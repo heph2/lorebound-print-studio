@@ -150,3 +150,18 @@ La segnalazione reale `cross_origin: cross-site requests disabled` ha individuat
 Passati `go test ./internal/server` e la [CI 48856937066](https://github.com/heph2/lorebound-print-studio/actions/runs/48856937066). In Chromium è stata esercitata una vera navigazione tra origini diverse verso l’app corretta: osservati con CDP `Sec-Fetch-Site: cross-site`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`, pagina HTTP 200, UI renderizzata e successiva API same-origin HTTP 200, senza errori browser.
 
 Pubblicata e applicata su Gengar l’immagine multiarch `sha256:9dd315c72b85fdf9a3809812e30ae630f9903b173813a1b811c41d776c2c25ae`, sorgente `ec93405`, dopo un nuovo backup completo copiato fuori dalla VM. All’origine di produzione, con Host e Origin del dominio pubblico: navigazione GET/HEAD HTTP 200; API cross-site, POST, iframe e Origin estranea HTTP 403; normale API dopo la navigazione HTTP 200. Il container è healthy, il negozio è rimasto healthy e la richiesta pubblica anonima continua a ricevere HTTP 302 verso Access. Nessuna modifica alle identità autorizzate o policy di bypass.
+
+## Jig Fusion Mini e pretaglio — 12 dicembre 2026
+
+Analizzato in SolidCraft il vero STEP `Jig Omni.step` dell’archivio fornito, importato senza errori. Le facce delle tasche confermano cinque alloggiamenti 63,3×88,3 mm, passo 64,55 mm, fondo a −0,7 mm rispetto al bordo e inserto complessivo 324×107,9×5 mm. Sorgente e 3MF preservati in `hardware/fusion-omni-mini-5/`.
+
+Passati `go test ./internal/engine -run 'TestJig|TestPrecutDXF'`: mappatura copie fra taglio A4 e caricamenti, batch parziali, flip individuale, offset indipendenti dal taglio, rifiuto configurazioni incompatibili, raster dei tre canali, DPI, hash e contorni DXF chiusi/raccordi esatti inclusi raggio zero e massimo. Il nuovo test di export ha anche individuato e corretto un difetto preesistente del formatter SVG degli angoli arrotondati, che produceva `%!f(BADINDEX)`. Nessun test di wording è stato mantenuto.
+
+Build Docker finale riuscita, inclusi Go e controllo/build Astro con zero errori e warning. Esercitata CLI reale: selezione del jig/DPI, layout 5+4, backup e ripristino conservando profilo e geometria. In Chromium gestito verificati selettore normale→jig salvato, due caricamenti, distinta con riferimento A4, quinta tasca vuota, istruzioni export e avvio ZIP con completamento SSE. Nessun errore browser osservato.
+
+ZIP di nove esempi geometrici scaricato: 12 PNG tutti 3827×1274 px a 300 DPI, una griglia A4 di nove contorni in SVG e DXF, nove righe CSV con slot 0–4 poi 0–3, 26 SHA-256 corrispondenti e hash STEP di provenienza corretto. Copiati pretaglio raggio 3 mm, profilo e guida dal vero export nel percorso hardware. Prova ZIP in `~/Downloads/Lorebound-Jig-Mini-5-prova.zip`; screenshot [ultimo caricamento](../hardware/fusion-omni-mini-5/loading-batch-2.webp).
+
+Attivata la build locale su porta 8088 conservando il volume Compose. Il tentativo SSH verso Gengar è scaduto per timeout: questo incremento non è stato applicato al dominio pubblico. Non sono stati aperti firewall né cambiati controlli Access.
+
+Nessuna prova fisica di importazione in Silhouette/xTool Studio, taglio, fit FDM, tenuta delle carte, altezza, adesione/cura, stampa al vivo o registro duplex è stata eseguita. Il supporto nominale da 0,375 mm resta sotto il bordo della tasca: richiede controllo reale, non un’altezza certificata dal CAD.
+
