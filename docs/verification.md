@@ -211,3 +211,20 @@ La [CI 49018625367](https://github.com/heph2/lorebound-print-studio/actions/runs
 Backup prima della migrazione 3: `pre-webbluetooth-20261212T193756Z.tar.gz`, copia off-host privata da 22.720.926 byte, SHA-256 `afdd64de57fa3bda14d5ecb60b1f592d28af0a08390844406faa6e7800367b12`, integrità SQLite `ok`. Dopo attivazione tre progetti di produzione identici, nuova API disponibile, container healthy, tunnel attivo e negozio/PostgreSQL/Redis con uptime precedente. UI della vera istanza ARM64 verificata tramite forwarding SSH privato: browser diretto predefinito e zero errori JavaScript; nessuna fixture o connessione macchina in produzione. Avvio senza capability HTTP 401, API pubblica anonima ancora HTTP 302 verso Access; attribuzione MIT distribuita e servita. Forwarding fermato, regola SSH temporanea `C02722` rimossa e verificata assente.
 
 Anche `localhost:8088` aggiornato con backup privato preventivo, migrazione 3 e quattro progetti locali invariati. Chrome/macOS fisico e una sessione Cloudflare autorizzata dal MacBook restano prove dell’operatore; non sono stati simulati come successi reali.
+
+## Tema Materia UI — 13 dicembre 2026
+
+Integrato il pacchetto originale `@bruceblay/materia-ui@0.1.3`, con Reactor7, sprite incorporati e SFX originali. Sostituito il tema chiaro/scuro con le sei palette native; preferenze audio/palette persistenti nel browser. Rimosso il vecchio stack decorativo di carte dalla schermata iniziale. README e attribuzioni pubbliche distinguono codice MIT, Reactor7 CC BY-NC-SA e diritti separati degli asset di gioco.
+
+Build Docker completa riuscita, con controllo Astro/TypeScript: zero errori, warning e hint. Il build Vite segnala ancora chunk superiori a 500 kB; il warning non è stato soppresso. Container locale healthy su `localhost:8088`, dati persistenti conservati. Questo incremento non è stato pubblicato su Gengar.
+
+Verificato in Chromium gestito contro frontend compilato e API Go reali:
+
+- Reactor7 effettivamente caricato, sprite PNG incorporati nel CSS, nessuna richiesta di risorse a origini esterne.
+- Sei palette applicate; palette e mute conservati dopo reload, controlli italiani/inglesi.
+- Veri buffer audio decodificati e avviati con `AudioContext` in stato `running`: cursore/conferma, riattivazione audio, salvataggio, completamento export e conflitto di revisione. Navigazione con mute senza nuovi avvii audio. Nessuna prova di ascolto umano o di uscita audio sul MacBook.
+- Progetto geometrico dedicato: modifica quantità, editor, fogli, impostazioni, controlli, Macchine e progresso export. Nessuna connessione Bluetooth o comando hardware.
+- Vista desktop 1440×1000 e mobile 390×844 senza overflow orizzontale. A 1280×720 la prima prova ha individuato preferenze fuori dalla finestra: aggiunto scroll verticale alla sidebar e verificato accesso al pulsante audio dopo lo scroll.
+- Export jig Fusion a 72 DPI completato via SSE: dieci copie in due caricamenti, dodici PNG da 918×306 px, pretaglio SVG/DXF separato; nessun font o suono aggiunto al pacchetto di stampa.
+
+Il progetto creato per la prova è stato archiviato. Nessun errore JavaScript osservato nel browser; nessun test hardware o nuova suite permanente aggiunta per questo cambio di presentazione.

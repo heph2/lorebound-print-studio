@@ -21,9 +21,15 @@ Sheet pagination, capacity and placements come from `/api/layout`, in integer mi
 
 Exports require saved revisions and successful preflight/layout, always send `draft: true`, stream actual job state using SSE, reconnect without launching another job, allow cancellation, and download the server ZIP. The latest job ID is remembered locally. Hardware is explicitly unverified; there is no verification checkbox or proprietary registration-mark generator. Settings accepts integer DPI from 72 through 1200, saves on blur/Enter, and shows rounded canvas pixel dimensions. The backend applies the same 150 MP rounded-canvas cap for saves, preflight and exports. The geometry/profile model supports rectangular exclusions, uniform margins and measured duplex offsets, not arbitrary crops, freehand masks, slot locks or affine corrections.
 
-Backup downloads contain project data and original assets; restore creates a new project. Sample loading uses the server-generated original geometric cards. Locale, theme and last-opened project are browser preferences, while project data remains server-authoritative.
+Backup downloads contain project data and original assets; restore creates a new project. Locale, Materia palette, sound preference and last-opened project are browser preferences, while project data remains server-authoritative.
 
-The official Lorebound wordmark and symbol are served locally from `public/branding/`, copied byte-for-byte from the Lorebound storefront's current user-provided identity. The monochrome wordmark is inverted in dark mode only; the symbol keeps its original colors. Sample card artwork remains geometric demo content, not official catalog artwork.
+The official Lorebound wordmark and symbol are served locally from `public/branding/`, copied byte-for-byte from the Lorebound storefront's current user-provided identity. The monochrome wordmark is displayed in white on the dark Materia interface; the symbol keeps its original colors. Sample card artwork remains geometric demo content, not official catalog artwork.
+
+## Materia UI
+
+The pinned original `@bruceblay/materia-ui@0.1.3` supplies Reactor7, embedded pixel sprites and original menu SFX. `index.astro` imports its stylesheet before `studio.css`; `MateriaExperience` provides upstream Web Audio playback and native-control interaction sounds. Palette and audio controls live in the sidebar. Audio is enabled by default, unlocks on a browser-permitted gesture and can be muted; both preferences survive reload. Six upstream window palettes replace the former light/dark switch. Small-height sidebars scroll to keep preferences reachable.
+
+Artwork and canvas rendering are not themed, and no export format or physical geometry changes. Fonts, sprites and sounds are bundled locally. Code MIT licensing does not clear game assets; Reactor7 separately has a noncommercial CC BY-NC-SA license. The provisional original-asset choice and full notices are documented in the root README and served at `/licenses/materia-ui.txt`.
 
 
 Verification should cover `npm run check`, `npm run build`, and the integrated API/browser import → edit → layout → export workflow. Hardware testing is separate; automated checks cannot establish printer/cutter compatibility.

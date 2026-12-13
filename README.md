@@ -192,7 +192,15 @@ Limiti: 128 MiB per richiesta, 256 MiB espansi/1000 voci ZIP, 32 MiB/50 MP per r
 
 ## Identità Lorebound
 
-Wordmark e simbolo ufficiali sono distribuiti localmente in `frontend/public/branding/`, copiati senza modifiche dagli asset correnti dello storefront Lorebound (`apps/etsy-storefront/public/assets/`). Sostituiscono il marchio provvisorio nella navigazione, nel footer, nelle icone del sito e negli elementi decorativi. Il wordmark nero viene invertito solo nel tema scuro; il simbolo conserva i colori originali. Le carte geometriche restano esempi, non artwork del catalogo ufficiale.
+Wordmark e simbolo ufficiali sono distribuiti localmente in `frontend/public/branding/`, copiati senza modifiche dagli asset correnti dello storefront Lorebound (`apps/etsy-storefront/public/assets/`). Il wordmark nero viene visualizzato in bianco sull’interfaccia scura; il simbolo conserva i colori originali. Le carte geometriche restano esempi, non artwork del catalogo ufficiale.
+
+### Tema Materia UI
+
+L’interfaccia usa [`@bruceblay/materia-ui` 0.1.3](https://github.com/bruceblay/materia-ui), con font **Reactor7**, sprite originali della mano/Materia e suoni originali dei menu. Tutte le risorse sono incluse nel build e funzionano senza CDN. Il tema riguarda solo l’interfaccia: artwork, anteprime Konva, misure e file di stampa non ricevono filtri o decorazioni.
+
+Nella barra laterale, **Colore finestre** seleziona una delle sei palette; **Suoni: attivi/disattivati** abilita o silenzia gli effetti. Palette e audio sono preferenze locali del browser. I suoni partono dopo la prima interazione consentita dal browser; navigazione, conferme, salvataggi, errori e completamento dell’export usano gli effetti del pacchetto. Il vecchio selettore chiaro/scuro è sostituito dalle palette Materia.
+
+**Asset originali mantenuti provvisoriamente su richiesta.** La licenza MIT copre il codice della libreria, non garantisce diritti sugli asset estratti dai giochi. Reactor7 è di Caveras ed è distribuito con **CC BY-NC-SA 3.0**, che esclude l’uso commerciale. Sprite e registrazioni Final Fantasy richiedono una valutazione separata dei diritti prima di un impiego commerciale. [Attribuzioni e licenze distribuite](frontend/public/licenses/materia-ui.txt), disponibili anche dall’app in `/licenses/materia-ui.txt`.
 
 
 ## Stato e tracciamento
