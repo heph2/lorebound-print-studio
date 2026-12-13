@@ -178,10 +178,14 @@ func TestCustomAndHighDPIBundle(t *testing.T) {
 			for y := range h {
 				for x := range w {
 					alpha := color.NRGBAModel.Convert(front["color"].At(x, y)).(color.NRGBA).A
-					white := color.GrayModel.Convert(front["white"].At(x, y)).(color.Gray).Y
-					varnish := color.GrayModel.Convert(front["varnish"].At(x, y)).(color.Gray).Y
-					if white != alpha || varnish != alpha {
-						t.Fatalf("%d DPI masks misaligned at %d,%d: color alpha=%d white=%d varnish=%d", dpi, x, y, alpha, white, varnish)
+					for _, layer := range []string{"white", "varnish"} {
+						mask := color.NRGBAModel.Convert(front[layer].At(x, y)).(color.NRGBA)
+						if mask.A != alpha {
+							t.Fatalf("%d DPI %s coverage at %d,%d: alpha=%d, want %d", dpi, layer, x, y, mask.A, alpha)
+						}
+						if mask.A != 0 && (mask.R != 255 || mask.G != 255 || mask.B != 255) {
+							t.Fatalf("%d DPI %s prints nonwhite pixels at %d,%d: %+v", dpi, layer, x, y, mask)
+						}
 					}
 				}
 			}
@@ -203,9 +207,6 @@ func TestCustomAndHighDPIBundle(t *testing.T) {
 			p.DPI = 300
 			if string(entries["sheet-001/cut.svg"]) != cutSVG(p, layout.Sheets[0]) || !bytes.Contains(entries["sheet-001/proof.pdf"], []byte("/MediaBox [0 0 28.346457 42.519685]")) {
 				t.Fatal("DPI changed physical SVG or PDF dimensions")
-			}
-			if !bytes.Contains(entries["README.txt"], []byte("72 through 1200")) || !bytes.Contains(entries["README.txt"], []byte("150 megapixels")) || bytes.Contains(entries["README.txt"], []byte("1200 DPI is refused")) {
-				t.Fatal("bundle contains stale DPI instructions")
 			}
 		})
 	}

@@ -133,7 +133,13 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 					}
 				}
 				paintRegistration(canvas, patches, side, layer)
-				if err = b.add(prefix+side+"-"+layer+".png", func(w io.Writer) error { return png.Encode(&densityWriter{w: w, dpi: p.DPI}, canvas) }); err != nil {
+				var raster image.Image = canvas
+				if coverage, ok := canvas.(*image.Gray); ok {
+					// Alpha pixels represent white with this opacity. Reuse the
+					// coverage buffer instead of allocating a full RGBA canvas.
+					raster = &image.Alpha{Pix: coverage.Pix, Stride: coverage.Stride, Rect: coverage.Rect}
+				}
+				if err = b.add(prefix+side+"-"+layer+".png", func(w io.Writer) error { return png.Encode(&densityWriter{w: w, dpi: p.DPI}, raster) }); err != nil {
 					return err
 				}
 				if layer == "color" {
@@ -170,7 +176,7 @@ func Render(ctx context.Context, p model.Project, assets map[string]model.Asset,
 			return err
 		}
 	}
-	readme := "LOREBOUND PRINT STUDIO — DRAFT EXPORT\n\nHardware unverified. Print proof.pdf at actual size, never fit-to-page. Calibration targets are generic asymmetric measurement aids, NOT machine registration marks and NOT cut files.\n\nEach sheet contains six aligned full-page PNG layers. Color uses straight RGBA transparency; masks are grayscale coverage: black=0/no ink, white=255/full ink. Imported grayscale is multiplied by its own alpha; inversion occurs before alpha multiplication. Missing backs leave transparent color and zero masks. All sides share one canonical geometry and absolute rounded pixel edges. Long flip reflects slot X; short flip reflects slot Y; artwork is never mirrored or rotated. Offsets affect each corresponding side's artwork, not fixed registration patches. Cut paths stay in front coordinates.\n\nArtwork sources are EXIF-oriented and ICC-normalized to sRGB using libvips, then Lanczos3 resampled. Imported masks use the artwork's normalized fit/fill transform (normalized full-image coordinates). Extend clamps at trim edges; mirror reflects at trim edges; none clips at trim; scale fits/fills the bleed rectangle and can crop artwork. Source bleed fits source_crop (oriented original artwork pixels) to trim and preserves available surrounding source pixels without synthesizing missing bleed. The full original image is retained; all channels share its transform. Rounded bleed is clipped independently from the canonical cut.\n\nInteger DPI from 72 through 1200 is supported, at most 150 megapixels per page using actual rounded pixel dimensions; page dimensions must be positive and at most 500 mm per edge. Source and resampled images are limited to 50 megapixels; one canvas and one artwork source per step. Previews/proofs are reduced resolution and use the exact rendered color canvas. SVG cut files contain only closed paths, no marks. All measured physical alignment and software import scale remain operator checks.\n"
+	readme := "LOREBOUND PRINT STUDIO — DRAFT EXPORT\n\nHardware unverified. Print proof.pdf at actual size, never fit-to-page. Calibration targets are generic asymmetric measurement aids, NOT machine registration marks and NOT cut files.\n\nEach sheet contains six aligned full-page PNG layers. Color uses straight RGBA transparency. White and varnish PNGs contain WHITE pixels with coverage encoded ONLY in alpha: transparent=0/no ink, opaque white=255/full ink, partial opacity=partial coverage. There is NO opaque black background. Imported mask grayscale is multiplied by its own alpha; inversion occurs before alpha multiplication. Missing backs leave all three channels transparent. All sides share one canonical geometry and absolute rounded pixel edges. Long flip reflects slot X; short flip reflects slot Y; artwork is never mirrored or rotated. Offsets affect each corresponding side's artwork, not fixed registration patches. Cut paths stay in front coordinates.\n\nArtwork sources are EXIF-oriented and ICC-normalized to sRGB using libvips, then Lanczos3 resampled. Imported masks use the artwork's normalized fit/fill transform (normalized full-image coordinates). Extend clamps at trim edges; mirror reflects at trim edges; none clips at trim; scale fits/fills the bleed rectangle and can crop artwork. Source bleed fits source_crop (oriented original artwork pixels) to trim and preserves available surrounding source pixels without synthesizing missing bleed. The full original image is retained; all channels share its transform. Rounded bleed is clipped independently from the canonical cut.\n\nInteger DPI from 72 through 1200 is supported, at most 150 megapixels per page using actual rounded pixel dimensions; page dimensions must be positive and at most 500 mm per edge. Source and resampled images are limited to 50 megapixels; one canvas and one artwork source per step. Previews/proofs are reduced resolution and use the exact rendered color canvas. SVG cut files contain only closed paths, no marks. All measured physical alignment and software import scale remain operator checks.\n"
 	if jigReference != nil {
 		if err = exportJig(&b, p, layout, *jigReference, cards); err != nil {
 			return err
@@ -209,8 +215,8 @@ PRINT CHANNELS ARE NOT PASS COUNTS
 For each side, white is an opaque underbase, color is artwork, and varnish is the finish on the same physical sheet. Card quantity controls copies/layout, not ink passes. Configure ink density and layer/pass count in xTool Studio.
 For reflective foil, do not choose a full white underbase unless you intend to cover the foil. Use selective white coverage where you need opacity and leave it at zero where the substrate reflection should remain. Varnish is independent.
 
-xTool Studio Desktop 1.11 documents "Print by grayscale" for white-only or varnish-only bitmap printing: bright pixels receive more ink, pure black and transparent pixels receive none. Match each mask to its ink channel; do not print mask PNGs as ordinary RGB artwork. Do not select automatic White+Color on the color artwork when you intend to use an independent selective white mask without first checking whether it adds another underbase.
-Keep all files at the manifest's full-page physical dimensions, same XY origin and scale. Do not crop transparent/black margins or independently auto-fit/Smart Mask the channels. Underbase, color, then varnish is the test sequence for a top-view foil card; verify the actual process on a test piece and keep the sheet fixed between separate jobs. This application does not send an automatic multi-ink machine job. A combined White+Color mode may handle its own pass sequence, but that does not prove it uses the supplied custom white mask.
+xTool Studio: send the white PNG to WHITE ONLY, color PNG to COLOR ONLY and varnish PNG to VARNISH ONLY. The mask background is transparent, not an opaque rectangle. Preserve transparency on import; do not flatten it onto black or white. Studio Desktop 1.11 documents opacity-aware white/varnish output and "Print by grayscale"; enabling it is compatible with these white masks, but not a substitute for transparency. Do not select automatic White+Color on the color artwork when using an independent selective white mask.
+Keep all files at the manifest's full-page physical dimensions, same XY origin and scale. Do not crop transparent margins or independently auto-fit/Smart Mask the channels. Underbase, color, then varnish is the test sequence for a top-view foil card; verify the actual process on a test piece and keep the sheet fixed between separate jobs. This application does not send an automatic multi-ink machine job. A combined White+Color mode may handle its own pass sequence, but that does not prove it uses the supplied custom white mask.
 Reference: https://support.xtool.com/article/4157
 Flat-print example and automatic White+Color explanation: https://support.xtool.com/article/3736
 
@@ -237,7 +243,7 @@ The calibration-*.svg files are measurement targets, NOT Cameo 5 registration ma
 		Schema: 1, Draft: true, Project: p, Layout: layout, Assets: assets,
 		PixelWidth: bounds.Dx(), PixelHeight: bounds.Dy(), Warnings: findings,
 		Hashes: b.hashes, Software: "Lorebound Print Studio / govips v2.16.0 / libvips " + vips.Version,
-		Polarity:     "0=none,255=full; imported grayscale multiplied by alpha",
+		Polarity:     "white RGB; alpha 0=none,255=full; imported grayscale multiplied by source alpha",
 		Registration: registrationReference, Jig: jigReference,
 	}
 	data, err := json.MarshalIndent(manifest, "", "  ")

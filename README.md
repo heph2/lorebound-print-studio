@@ -104,6 +104,8 @@ I layer non sono carte da sovrapporre né il numero di passate della stampante. 
 
 Per il retro valgono gli equivalenti `back-*.png`. `Quantità` nell’app aumenta le copie della carta sul foglio, non gli strati di inchiostro.
 
+**Formato delle maschere esportate:** PNG **bianchi su trasparente**, senza rettangolo nero opaco. La copertura è nell’alpha: 0 = nessun inchiostro, 255 = massimo, valori intermedi = copertura parziale. Anche lo sfondo, le tasche inutilizzate e i retro mancanti sono trasparenti. Il canvas completo e i DPI rimangono identici al colore.
+
 ### Preparare le maschere nell’app
 
 In **Carte**, scegli Fronte o Retro e imposta separatamente Bianco e Vernice:
@@ -115,14 +117,14 @@ In **Carte**, scegli Fronte o Retro e imposta separatamente Bianco e Vernice:
 
 ### Passaggio in xTool Studio
 
-La [documentazione ufficiale di xTool Studio Desktop 1.11](https://support.xtool.com/article/4157) descrive **Print by grayscale** per bitmap stampate con solo bianco o solo vernice: pixel più chiari ricevono più inchiostro, nero e trasparenza non ne ricevono. Questo corrisponde alla polarità dei nostri PNG. La versione installata e i risultati sul materiale reale restano da verificare.
+La [documentazione ufficiale di xTool Studio Desktop 1.11](https://support.xtool.com/article/4157) descrive la copertura di bianco/vernice in base all’opacità e la modalità **Print by grayscale**. Gli export LBS usano direttamente **bianco + alpha**, non uno sfondo nero da sopprimere tramite grayscale. Conserva la trasparenza in importazione; la versione installata e il risultato fisico restano da verificare.
 
 Per un **provino di carta foil osservata dal lato stampato**:
 
 1. Importa i canali dello stesso lato nello stesso riferimento XY e alla dimensione fisica del foglio indicata nel manifest, per esempio 210×297 mm. Non ritagliare bordi, non applicare auto-fit/Smart Mask separatamente e non riallineare ogni file a occhio.
-2. Usa la maschera bianco per una lavorazione di solo bianco con **Print by grayscale**, non come normale immagine RGB.
+2. Usa `front-white.png` in **White Only**, conservando l’alpha. Non appiattire la maschera su uno sfondo e non stamparla come normale immagine RGB. In Studio 1.11 **Print by grayscale** è compatibile con i pixel bianchi, ma non serve a nascondere un rettangolo nero.
 3. Usa il file colore per l’illustrazione. Non aggiungere inconsapevolmente una sotto-base automatica **White+Color** se hai già predisposto un bianco selettivo: potrebbe coprire anche le aree foil che intendevi lasciare scoperte.
-4. Usa la maschera vernice per una lavorazione di sola vernice con **Print by grayscale**, se desiderata.
+4. Usa `front-varnish.png` in **Varnish Only**, conservando la trasparenza, se desiderata.
 5. Se procedi con job separati, mantieni il foglio fissato e gli stessi riferimenti tra bianco → colore → vernice. Se usi una modalità combinata, verifica l’ordine e l’uso della maschera personalizzata nella versione reale del software: l’app non invia automaticamente un job multicanale a Omni.
 
 **Numero di passate e densità di inchiostro si impostano in xTool Studio.** Non sono la copertura della maschera e non si controllano duplicando le carte. Più bianco o vernice cambia opacità, spessore e finitura: fai un provino prima di produrre. Una stampa vista attraverso un supporto trasparente può richiedere un ordine diverso.
@@ -140,7 +142,7 @@ I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. I cro
 
 Il jig Fusion ha un fondo e **non è la guida rimovibile A4** descritta sotto. Le tasche sono profonde 0,7 mm: con stock da 0,375 mm le carte rimangono nominalmente 0,325 mm sotto il bordo. Altezza, tenuta e posizione rispetto alla macchina richiedono un provino. L’abbondanza parte da zero; puoi aumentarla in Impostazioni per spruzzare intenzionalmente oltre la carta. LBS rifiuta impronte fuori canvas, sovrapposte o nelle esclusioni; non protegge il jig dall’inchiostro e non certifica altezza, pulizia o stampa al vivo.
 
-In xTool Studio conserva canvas e XY comuni e configura manualmente White Only + Print by grayscale → Color Only → Varnish Only + Print by grayscale. [Istruzioni complete e sorgenti originali del jig](hardware/fusion-omni-mini-5/README.md).
+In xTool Studio conserva canvas, XY e trasparenza comuni e configura manualmente **White Only → Color Only → Varnish Only**. [Istruzioni complete e sorgenti originali del jig](hardware/fusion-omni-mini-5/README.md).
 
 ### Controllo Cameo da LBS
 
@@ -210,7 +212,7 @@ Non ritagliare separatamente colore e maschere. Conserva lo stesso fotogramma e 
 
 Il valore dell’esempio è valido per gli export CTS **3047×4205 px** con trim dichiarato **63,5×88 mm** e bleed **0,5 mm**; non è un preset universale. Il manifest seleziona **Generazione abbondanza → Dalla cornice originale**. Il trim viene centrato e adattato senza deformazioni alla carta fisica; i pixel circostanti riempiono l’abbondanza del progetto, senza inventare estensioni oltre la sorgente. Sul jig da 63×88 mm resta il taglio fisico 63×88, non 63,5×88. Le maschere seguono esattamente lo stesso riferimento, anche se hanno risoluzione proporzionale diversa.
 
-In **Carte → Rettangolo di taglio nella sorgente** puoi correggere X/Y/larghezza/altezza; in **Impostazioni** regoli l’abbondanza fisica e i DPI. Un import aggiunge immagini/carte, **non** cambia automaticamente profilo, DPI o abbondanza del progetto. Per ripristinare insieme immagini e impostazioni usa invece **Ripristina backup** con un backup LBS. Per separazioni CTS trasparenti, converti la copertura alpha in grigio opaco (nero = niente inchiostro); non usare il solo RGB di un layer nero trasparente.
+In **Carte → Rettangolo di taglio nella sorgente** puoi correggere X/Y/larghezza/altezza; in **Impostazioni** regoli l’abbondanza fisica e i DPI. Un import aggiunge immagini/carte, **non** cambia automaticamente profilo, DPI o abbondanza del progetto. Per ripristinare insieme immagini e impostazioni usa invece **Ripristina backup** con un backup LBS. Per separazioni CTS trasparenti, conserva la copertura alpha e sostituisci l’RGB con bianco: zone escluse trasparenti, senza sfondo opaco. Non importare come copertura il solo RGB di un layer nero trasparente.
 
 Limiti: 128 MiB per richiesta, 256 MiB espansi/1000 voci ZIP, 32 MiB/50 MP per raster sorgente, 1000 copie per progetto, 150 MP per canvas, DPI interi 72–1200. Anche una singola sorgente ricampionata resta limitata a 50 MP: proporzioni estreme o carte molto grandi possono essere rifiutate. SVG/PDF come artwork, archivi annidati, symlink, traversal e formati sconosciuti sono rifiutati. Le maschere devono avere proporzioni coerenti con l’artwork.
 

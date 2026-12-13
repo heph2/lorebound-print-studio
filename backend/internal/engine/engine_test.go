@@ -247,11 +247,8 @@ func TestDraftBundle(t *testing.T) {
 					t.Fatal(err)
 				}
 				c := color.NRGBAModel.Convert(decoded.At(300, 300)).(color.NRGBA)
-				if layer == "color" && c.A != 0 {
-					t.Fatal("missing back must be transparent")
-				}
-				if layer != "color" && c.R != 0 {
-					t.Fatal("missing back mask must be zero")
+				if c.A != 0 {
+					t.Fatalf("missing back %s must be transparent: %+v", layer, c)
 				}
 			}
 		}
