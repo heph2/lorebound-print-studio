@@ -31,7 +31,7 @@ Per cambiare porta: `PORT=8081 docker compose up --build`. Per l’hosting leggi
 
 Il backend è raggiungibile soltanto su loopback; Cloudflare Tunnel controlla firma e audience del token Access prima di inoltrare le richieste. Configurazione NixOS, immagine fissata per digest e volume persistente sono gestiti nel repository `infra`, sotto `hosts/gengar/studio.nix`. Il negozio/API Lorebound esistente resta separato. I progetti della workstation non vengono trasferiti automaticamente: usa backup e ripristino.
 
-Release attuale dello Studio: **bleed sorgente e overspray controllato sul jig**, pubblicata il 13 dicembre 2026 dal codice `8f8c2c3`, dopo [CI AMD64/ARM64 riuscita](https://github.com/heph2/lorebound-print-studio/actions/runs/49131616527), backup off-host e verifica dell’API/UI sul server. Il tema Materia UI rimane invariato. [Digest e dettagli del deploy](docs/deployment.md).
+Release attuale dello Studio: **maschere bianco/vernice trasparenti per White Only e Varnish Only**, pubblicata il 13 dicembre 2026 dal codice `f6e48ee`, dopo [CI AMD64/ARM64 riuscita](https://github.com/heph2/lorebound-print-studio/actions/runs/49135479025), backup off-host e verifica di un export reale sul server. Bleed sorgente, jig e tema Materia UI rimangono disponibili. [Digest e dettagli del deploy](docs/deployment.md).
 
 ### CLI locale
 
@@ -105,6 +105,8 @@ I layer non sono carte da sovrapporre né il numero di passate della stampante. 
 Per il retro valgono gli equivalenti `back-*.png`. `Quantità` nell’app aumenta le copie della carta sul foglio, non gli strati di inchiostro.
 
 **Formato delle maschere esportate:** PNG **bianchi su trasparente**, senza rettangolo nero opaco. La copertura è nell’alpha: 0 = nessun inchiostro, 255 = massimo, valori intermedi = copertura parziale. Anche lo sfondo, le tasche inutilizzate e i retro mancanti sono trasparenti. Il canvas completo e i DPI rimangono identici al colore.
+
+Gli export precedenti con sfondo nero opaco **non vengono convertiti retroattivamente**: rigenera lo ZIP dal progetto esistente e sostituisci i file già importati in xTool, conservando dimensioni/XY. Non occorre reimportare le carte in LBS: anche le vecchie sorgenti di copertura vengono esportate nel nuovo formato trasparente.
 
 ### Preparare le maschere nell’app
 
