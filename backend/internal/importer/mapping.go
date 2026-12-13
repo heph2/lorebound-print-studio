@@ -9,6 +9,8 @@ import (
 	"path"
 	"sort"
 	"strings"
+
+	"github.com/heph2/lorebound-print-studio/backend/internal/model"
 )
 
 type manifestDocument struct {
@@ -22,9 +24,10 @@ type manifestCard struct {
 	Back     *manifestSide `json:"back"`
 }
 type manifestSide struct {
-	Artwork string `json:"artwork"`
-	White   string `json:"white"`
-	Varnish string `json:"varnish"`
+	Artwork    string            `json:"artwork"`
+	White      string            `json:"white"`
+	Varnish    string            `json:"varnish"`
+	SourceCrop *model.SourceCrop `json:"source_crop,omitempty"`
 }
 
 func mapSource(ctx context.Context, src source) ([]cardPlan, []string, error) {
@@ -190,6 +193,15 @@ func mapManifest(ctx context.Context, src source, manifest *entry, names []strin
 		}{{"front", card.Front, &p.front}, {"back", card.Back, &p.back}} {
 			if s.input == nil {
 				continue
+			}
+			if crop := s.input.SourceCrop; crop != nil {
+				if s.input.Artwork == "" {
+					return nil, nil, fmt.Errorf("%q: card %q %s.source_crop requires artwork on that side", manifest.label, name, s.label)
+				}
+				if crop.X < 0 || crop.Y < 0 || crop.Width <= 0 || crop.Height <= 0 {
+					return nil, nil, fmt.Errorf("%q: card %q %s.source_crop requires nonnegative origins and positive integer dimensions", manifest.label, name, s.label)
+				}
+				s.output.sourceCrop = crop
 			}
 			for _, layer := range []struct {
 				name, ref string

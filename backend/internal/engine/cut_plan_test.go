@@ -124,7 +124,7 @@ func TestCutPlanRejectsUnsafeSourcesAndSettings(t *testing.T) {
 		{"archived", func(p *model.Project) { p.Archived = true }},
 		{"unsaved", func(p *model.Project) { p.ID = "" }},
 		{"revision", func(p *model.Project) { p.Revision = 0 }},
-		{"bleed", func(p *model.Project) { p.Geometry.Bleed = 1000 }},
+		{"overlapping bleed", func(p *model.Project) { p.Geometry.Bleed = 776 }},
 		{"width", func(p *model.Project) { p.Geometry.Width++ }},
 		{"negative-radius", func(p *model.Project) { p.Geometry.Radius = -1 }},
 		{"oversized-radius", func(p *model.Project) { p.Geometry.Radius = 31501 }},

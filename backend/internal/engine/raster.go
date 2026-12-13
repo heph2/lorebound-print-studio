@@ -66,8 +66,10 @@ func Preview(path string) ([]byte, error) {
 	return b, err
 }
 func resized(im *vips.ImageRef, w, h int) (image.Image, error) {
-	if err := im.ResizeWithVScale(float64(w)/float64(im.Width()), float64(h)/float64(im.Height()), vips.KernelLanczos3); err != nil {
-		return nil, err
+	if im.Width() != w || im.Height() != h {
+		if err := im.ResizeWithVScale(float64(w)/float64(im.Width()), float64(h)/float64(im.Height()), vips.KernelLanczos3); err != nil {
+			return nil, err
+		}
 	}
 	b, _, err := im.ExportPng(nil)
 	if err != nil {
@@ -83,7 +85,7 @@ func resized(im *vips.ImageRef, w, h int) (image.Image, error) {
 // Alpha uses float filtering and the original cast, matching artwork's alpha
 // path without allowing its values to change the coverage samples.
 func resizedCoverage(im *vips.ImageRef, w, h int) (image.Image, error) {
-	if !im.HasAlpha() {
+	if !im.HasAlpha() || im.Width() == w && im.Height() == h {
 		return resized(im, w, h)
 	}
 	format := im.BandFormat()
@@ -226,9 +228,18 @@ func paint(ctx context.Context, dst draw.Image, p model.Project, r model.Rect, s
 		}
 	}()
 	sw, sh := source.Width(), source.Height()
-	scale = math.Max(float64(target.Dx())/float64(sw), float64(target.Dy())/float64(sh))
+	tw, th := sw, sh
+	if s.SourceCrop != nil {
+		if !s.SourceCrop.ValidWithin(sw, sh) {
+			return fmt.Errorf("source_crop must be within oriented artwork dimensions %dx%d", sw, sh)
+		}
+		tw, th = s.SourceCrop.Width, s.SourceCrop.Height
+	} else if s.BleedMode == "source" {
+		return fmt.Errorf("source bleed requires source_crop")
+	}
+	scale = math.Max(float64(target.Dx())/float64(tw), float64(target.Dy())/float64(th))
 	if mode(s.Fit, "fill") == "fit" {
-		scale = math.Min(float64(target.Dx())/float64(sw), float64(target.Dy())/float64(sh))
+		scale = math.Min(float64(target.Dx())/float64(tw), float64(target.Dy())/float64(th))
 	}
 	w, h := max(1, int(math.Round(float64(sw)*scale))), max(1, int(math.Round(float64(sh)*scale)))
 	if int64(w)*int64(h) > 50000000 {
@@ -245,6 +256,9 @@ func paint(ctx context.Context, dst draw.Image, p model.Project, r model.Rect, s
 		if err != nil {
 			return err
 		}
+		if int64(source.Width())*int64(sh) != int64(source.Height())*int64(sw) {
+			return fmt.Errorf("imported mask must have the same oriented aspect ratio as artwork")
+		}
 	}
 	if layer == "color" || maskMode == "alpha" || maskMode == "imported" {
 		if maskMode == "imported" {
@@ -259,12 +273,19 @@ func paint(ctx context.Context, dst draw.Image, p model.Project, r model.Rect, s
 	source.Close()
 	source = nil
 	originX, originY := target.Min.X+(target.Dx()-w)/2, target.Min.Y+(target.Dy()-h)/2
+	if s.SourceCrop != nil {
+		trimW := int(math.Round(float64(tw) * scale))
+		trimH := int(math.Round(float64(th) * scale))
+		originX = target.Min.X + (target.Dx()-trimW)/2 - int(math.Round(float64(s.SourceCrop.X)*scale))
+		originY = target.Min.Y + (target.Dy()-trimH)/2 - int(math.Round(float64(s.SourceCrop.Y)*scale))
+	}
 	bleedMode := mode(s.BleedMode, "extend")
 	colorDst, _ := dst.(*image.NRGBA)
 	grayDst, _ := dst.(*image.Gray)
 	if layer == "color" && colorDst == nil || layer != "color" && grayDst == nil {
 		return fmt.Errorf("unsupported raster canvas")
 	}
+	area = area.Intersect(dst.Bounds())
 	for y := area.Min.Y; y < area.Max.Y; y++ {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -287,6 +308,11 @@ func paint(ctx context.Context, dst draw.Image, p model.Project, r model.Rect, s
 			if bleedMode == "mirror" {
 				tx = target.Min.X + reflectIndex(x-target.Min.X, target.Dx())
 				ty = target.Min.Y + reflectIndex(y-target.Min.Y, target.Dy())
+			}
+			// Native bleed never invents pixels beyond the original image, even
+			// for full or inverted coverage modes.
+			if bleedMode == "source" && (x < originX || y < originY || x >= originX+w || y >= originY+h) {
+				continue
 			}
 			var c color.NRGBA
 			if src != nil {

@@ -18,16 +18,32 @@ type Geometry struct {
 	Bleed  int `json:"bleed"`
 	Safe   int `json:"safe"`
 }
+
+// SourceCrop is the trim region in oriented original artwork pixels, not micrometres.
+// The full source image is retained so surrounding pixels can supply native bleed.
+type SourceCrop struct {
+	X      int `json:"x"`
+	Y      int `json:"y"`
+	Width  int `json:"width"`
+	Height int `json:"height"`
+}
+
+func (c SourceCrop) ValidWithin(width, height int) bool {
+	return c.X >= 0 && c.Y >= 0 && c.Width > 0 && c.Height > 0 &&
+		c.X <= width && c.Y <= height && c.Width <= width-c.X && c.Height <= height-c.Y
+}
+
 type Side struct {
-	Artwork       string `json:"artwork"`
-	White         string `json:"white"`
-	Varnish       string `json:"varnish"`
-	Fit           string `json:"fit"`
-	BleedMode     string `json:"bleed_mode"`
-	WhiteMode     string `json:"white_mode"`
-	VarnishMode   string `json:"varnish_mode"`
-	WhiteInvert   bool   `json:"white_invert"`
-	VarnishInvert bool   `json:"varnish_invert"`
+	Artwork       string      `json:"artwork"`
+	White         string      `json:"white"`
+	Varnish       string      `json:"varnish"`
+	Fit           string      `json:"fit"`
+	BleedMode     string      `json:"bleed_mode"`
+	SourceCrop    *SourceCrop `json:"source_crop,omitempty"`
+	WhiteMode     string      `json:"white_mode"`
+	VarnishMode   string      `json:"varnish_mode"`
+	WhiteInvert   bool        `json:"white_invert"`
+	VarnishInvert bool        `json:"varnish_invert"`
 }
 type Card struct {
 	ID       string `json:"id"`

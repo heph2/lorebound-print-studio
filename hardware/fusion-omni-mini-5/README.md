@@ -39,7 +39,7 @@ Quote in mm. Ogni carta viene accostata a **SINISTRA e in BASSO**, non centrata 
 ## Workflow in LBS
 
 1. Importare illustrazioni e maschere, impostare quantità e retro eventuale.
-2. In **Impostazioni → Flusso di lavoro**, scegliere **Pre-taglio → Fusion · Omni Mini · 5 carte**. Il formato diventa 324×107,9 mm, carta 63×88 mm e abbondanza zero. Restano modificabili raggio degli angoli, margine sicuro, DPI e impostazioni delle immagini. Il raggio si applica al pretaglio e a tutti i canali.
+2. In **Impostazioni → Flusso di lavoro**, scegliere **Pre-taglio → Fusion · Omni Mini · 5 carte**. Il formato diventa 324×107,9 mm, carta 63×88 mm e abbondanza iniziale zero. Restano modificabili abbondanza, raggio degli angoli, margine sicuro, DPI e impostazioni delle immagini. Il raggio si applica al pretaglio e a tutti i canali.
 3. In **Caricamento / batch**, controllare tasche assegnate, carta/copia e corrispondenza con il foglio A4 di taglio. Nove carte richiedono un foglio di pretaglio e due caricamenti (5+4), non tre. L’ultimo caricamento lascia vuote le tasche non assegnate.
 4. Generare lo ZIP. Si tratta di file di interscambio da calibrare, non di un job macchina nativo `.xs`/`.studio3` e non di una coda automatica inviata alle macchine.
 
@@ -52,7 +52,7 @@ lbstudio --url http://localhost:8088 layout PROJECT_ID
 lbstudio --url http://localhost:8088 export PROJECT_ID --output bundle-jig.zip
 ```
 
-`--jig none` torna a un profilo A4 normale. Il server rifiuta dimensioni non corrispondenti al jig, bleed nonzero, crocini o offset che portano una carta fuori dalla propria tasca. Per la calibrazione globale usare prima il posizionamento XY dell’intero canvas in Studio, non grandi offset separati in LBS.
+`--jig none` torna a un profilo A4 normale. Il server rifiuta dimensioni non corrispondenti al jig, crocini o offset che portano una carta fuori dalla propria tasca. L’abbondanza nonzero è ammessa solo se le impronte esterne di tutte e cinque le posizioni, fronte e retro, rimangono nel canvas senza sovrapporsi o intersecare esclusioni. Per la calibrazione globale usare prima il posizionamento XY dell’intero canvas in Studio, non grandi offset separati in LBS.
 
 ## Pretaglio Cameo
 
@@ -78,7 +78,7 @@ Lo ZIP contiene `precut/sheet-NNN.dxf` e `precut/sheet-NNN.svg`: descrivono **gl
 8. Per il retro, completare e verificare la cura del fronte, poi girare **ogni carta come una pagina di libro**, mantenendo il riferimento TOP in alto, e rimetterla nella STESSA tasca. Non girare l’intero jig: gli alloggiamenti non vengono riflessi sull’intera pagina. Provare il duplex prima della produzione e verificare che la superficie stampata non venga danneggiata dall’appoggio.
 9. Terminato un caricamento, seguire la distinta del successivo. Il software prepara il bundle, ma caricamento, selezione del canale e avvio dei job restano manuali.
 
-Il bleed è zero: le immagini non vengono estese oltre la sagoma pretagliata. Ciò evita overspray intenzionale sul jig, ma non elimina il rischio di sottili bordi scoperti dovuti a gioco FDM, taglio o registro. Non promettere stampa al vivo perfetta senza provino. Il raggio delle tasche non impone il raggio di taglio; il raggio desiderato si sceglie in LBS.
+L’abbondanza parte da zero per evitare overspray intenzionale. Puoi aumentare **Abbondanza / spruzzo sul jig (mm)** in Impostazioni: lo strabordo sporca deliberatamente il jig e non sostituisce le verifiche di altezza, protezione e pulizia. Per sorgenti con bleed già presente, imposta **Rettangolo di taglio nella sorgente** e **Generazione abbondanza → Dalla cornice originale** mantenendo allineati i fotogrammi di colore/maschere ([manifest e procedura CTS](../../README.md#sorgenti-con-bleed-già-incluso-per-esempio-card-texture-studio)). LBS conserva il taglio 63×88 mm e non deforma un trim sorgente 63,5×88 mm. Nessuna impostazione elimina da sola gioco FDM, errore di taglio o registro: provare prima di produrre. Il raggio delle tasche non impone il raggio di taglio.
 
 Fonti xTool: [stampa Flat](https://support.xtool.com/article/3736), [Studio 1.11, Print by grayscale e Image Replacement](https://support.xtool.com/article/4157). Nessuna verifica fisica di fit, precisione, adesione o cura è stata effettuata.
 

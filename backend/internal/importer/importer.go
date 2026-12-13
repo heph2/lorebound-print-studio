@@ -43,7 +43,10 @@ type source struct {
 	entries map[string]*entry
 }
 
-type sidePlan struct{ artwork, white, varnish *entry }
+type sidePlan struct {
+	artwork, white, varnish *entry
+	sourceCrop              *model.SourceCrop
+}
 type cardPlan struct {
 	id, name, order string
 	quantity        int
@@ -153,10 +156,28 @@ func Import(ctx context.Context, files []File, store func(string, []byte) (model
 		assets[e] = asset
 		result.Assets = append(result.Assets, asset)
 	}
+	for _, p := range plans {
+		for _, s := range []struct {
+			label string
+			plan  sidePlan
+		}{{"front", p.front}, {"back", p.back}} {
+			if s.plan.sourceCrop == nil {
+				continue
+			}
+			asset := assets[s.plan.artwork]
+			if !s.plan.sourceCrop.ValidWithin(asset.Width, asset.Height) {
+				return Result{}, fmt.Errorf("card %q %s.source_crop is outside oriented artwork %q (%d x %d pixels)", p.name, s.label, s.plan.artwork.label, asset.Width, asset.Height)
+			}
+		}
+	}
 	makeSide := func(p sidePlan) model.Side {
 		side := model.DefaultSide()
 		if p.artwork != nil {
 			side.Artwork = assets[p.artwork].ID
+			if p.sourceCrop != nil {
+				side.SourceCrop = p.sourceCrop
+				side.BleedMode = "source"
+			}
 		}
 		if p.white != nil {
 			side.White = assets[p.white].ID

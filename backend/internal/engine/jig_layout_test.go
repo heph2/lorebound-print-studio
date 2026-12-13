@@ -139,7 +139,6 @@ func TestJigRejectsUnsafeConfigAtSaveAndLayout(t *testing.T) {
 		{"canvas height", func(p *model.Project) { p.Profile.PageHeight-- }},
 		{"card width", func(p *model.Project) { p.Geometry.Width-- }},
 		{"card height", func(p *model.Project) { p.Geometry.Height++ }},
-		{"bleed", func(p *model.Project) { p.Geometry.Bleed = 1 }},
 		{"negative bleed", func(p *model.Project) { p.Geometry.Bleed = -1 }},
 		{"negative radius", func(p *model.Project) { p.Geometry.Radius = -1 }},
 		{"excess radius", func(p *model.Project) { p.Geometry.Radius = 31501 }},

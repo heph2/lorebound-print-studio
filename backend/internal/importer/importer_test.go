@@ -157,6 +157,59 @@ func TestImportManifestPreservesIdentityQuantityAndInheritedBack(t *testing.T) {
 	}
 }
 
+func TestImportRejectsOutOfBoundsSourceCrop(t *testing.T) {
+	art := testPNG(t, 1)
+	maxInt := int(^uint(0) >> 1)
+	for name, crop := range map[string]string{
+		"past right":     `{"x":1,"y":0,"width":2,"height":1}`,
+		"past bottom":    `{"x":0,"y":2,"width":1,"height":2}`,
+		"origin outside": `{"x":2,"y":0,"width":1,"height":1}`,
+		"overflow":       fmt.Sprintf(`{"x":1,"y":0,"width":%d,"height":1}`, maxInt),
+	} {
+		for _, side := range []string{"front", "back"} {
+			t.Run(name+"/"+side, func(t *testing.T) {
+				manifest := fmt.Sprintf(`{"cards":[{"name":"Native frame","front":{"artwork":"art.png","source_crop":%s}}]}`, crop)
+				if side == "back" {
+					manifest = fmt.Sprintf(`{"cards":[{"name":"Native frame","front":{"artwork":"art.png"},"back":{"artwork":"art.png","source_crop":%s}}]}`, crop)
+				}
+				archive := testZIP(t, zipMember{name: "manifest.json", data: []byte(manifest)}, zipMember{name: "art.png", data: art})
+				calls := []string{}
+				result, err := Import(context.Background(), []File{{Name: "native-bleed.zip", Data: archive}}, testStore(&calls))
+				if err == nil || !strings.Contains(err.Error(), side+".source_crop") || !strings.Contains(err.Error(), "art.png") || !reflect.DeepEqual(result, Result{}) {
+					t.Fatalf("invalid crop returned a usable import: %+v %v", result, err)
+				}
+			})
+		}
+	}
+}
+
+func TestImportSourceCropUsesOrientedArtworkBounds(t *testing.T) {
+	art := testPNG(t, 1) // Encoded frame is 2 x 3; store metadata represents its 3 x 2 oriented frame.
+	for _, tc := range []struct {
+		name  string
+		crop  string
+		valid bool
+	}{
+		{"fits oriented only", `{"x":0,"y":0,"width":3,"height":2}`, true},
+		{"fits encoded only", `{"x":0,"y":0,"width":2,"height":3}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			manifest := fmt.Sprintf(`{"cards":[{"front":{"artwork":"art.png","source_crop":%s}}]}`, tc.crop)
+			archive := testZIP(t, zipMember{name: "manifest.json", data: []byte(manifest)}, zipMember{name: "art.png", data: art})
+			result, err := Import(context.Background(), []File{{Name: "oriented.zip", Data: archive}}, func(_ string, data []byte) (model.Asset, error) {
+				return model.Asset{ID: dataID(data), Width: 3, Height: 2}, nil
+			})
+			if tc.valid {
+				if err != nil || len(result.Cards) != 1 {
+					t.Fatalf("oriented crop refused: %+v %v", result, err)
+				}
+			} else if err == nil || !reflect.DeepEqual(result, Result{}) {
+				t.Fatalf("encoded bounds used instead of oriented metadata: %+v %v", result, err)
+			}
+		})
+	}
+}
+
 func TestImportDeterministicAcrossUploadAndZIPOrder(t *testing.T) {
 	art := testPNG(t, 1)
 	a := []zipMember{{name: "x10.front.png", data: art}, {name: "x2.front.png", data: art}, {name: "notes.txt", data: []byte("notes")}}
@@ -224,6 +277,11 @@ func TestImportRejectsInvalidManifestBeforeStorage(t *testing.T) {
 		"zero quantity":           `{"cards":[{"quantity":0,"front":{"artwork":"a.png"}}]}`,
 		"negative quantity":       `{"cards":[{"quantity":-1,"front":{"artwork":"a.png"}}]}`,
 		"fractional quantity":     `{"cards":[{"quantity":1.5,"front":{"artwork":"a.png"}}]}`,
+		"negative crop origin":    `{"cards":[{"front":{"artwork":"a.png","source_crop":{"x":-1,"y":0,"width":1,"height":1}}}]}`,
+		"zero crop width":         `{"cards":[{"front":{"artwork":"a.png","source_crop":{"x":0,"y":0,"width":0,"height":1}}}]}`,
+		"negative crop height":    `{"cards":[{"front":{"artwork":"a.png","source_crop":{"x":0,"y":0,"width":1,"height":-1}}}]}`,
+		"fractional crop":         `{"cards":[{"front":{"artwork":"a.png","source_crop":{"x":0.5,"y":0,"width":1,"height":1}}}]}`,
+		"crop without artwork":    `{"cards":[{"front":{"artwork":"a.png"},"back":{"white":"a.png","source_crop":{"x":0,"y":0,"width":1,"height":1}}}]}`,
 		"bad UUID":                `{"cards":[{"id":"not-a-uuid","front":{"artwork":"a.png"}}]}`,
 		"zero UUID":               `{"cards":[{"id":"00000000-0000-0000-0000-000000000000","front":{"artwork":"a.png"}}]}`,
 		"duplicate UUID":          fmt.Sprintf(`{"cards":[{"id":%q,"front":{"artwork":"a.png"}},{"id":%q,"front":{"artwork":"a.png"}}]}`, id, id),

@@ -62,7 +62,7 @@ lbstudio restore progetto.zip
 
 Selezionare un riferimento imposta le sue dimensioni fisiche; rimuoverlo non modifica automaticamente il formato corrente. Gli export restano bozze, come nell’app. L’export atteso segue gli eventi SSE; `--no-wait` restituisce subito il job. Interrompere la CLI **non annulla** un export già inviato: usa `jobs cancel`. `--timeout` regola il timeout socket, predefinito 120 secondi.
 
-`jigs` elenca i profili dei supporti pretagliati. `--jig fusion-omni-mini-5-v1` configura il jig Fusion a cinque tasche: canvas 324×107,9 mm, carta 63×88 mm, bleed zero, nessun crocino, offset/esclusioni azzerati. `--jig none` torna a un A4 normale. `--jig` e `--registration` sono mutuamente esclusivi nella stessa chiamata. Quantità, immagini e DPI non vengono ridotti per adattare le carte. Il layout restituisce caricamenti da cinque e fogli A4 di pretaglio separati; lo ZIP include DXF/SVG equivalenti, PNG e distinta. [Procedura fisica e calibrazione](../hardware/fusion-omni-mini-5/README.md).
+`jigs` elenca i profili dei supporti pretagliati. `--jig fusion-omni-mini-5-v1` configura il jig Fusion a cinque tasche: canvas 324×107,9 mm, carta 63×88 mm, bleed iniziale zero, nessun crocino, offset/esclusioni azzerati. `--jig none` torna a un A4 normale. `--jig` e `--registration` sono mutuamente esclusivi nella stessa chiamata. Quantità, immagini e DPI non vengono ridotti per adattare le carte. Il layout restituisce caricamenti da cinque e fogli A4 di pretaglio separati; lo ZIP include DXF/SVG equivalenti, PNG e distinta. [Procedura fisica e calibrazione](../hardware/fusion-omni-mini-5/README.md).
 
 I download vengono scritti in un file temporaneo privato e pubblicati solo dopo la ricezione completa. Un download fallito non sovrascrive il file precedente.
 
@@ -75,6 +75,8 @@ lbstudio projects get PROJECT_ID > progetto.json
 # Modifica progetto.json mantenendo ID e revisione.
 lbstudio projects update PROJECT_ID --file progetto.json
 ```
+
+Per una sorgente con bleed incluso, il manifest di importazione può specificare `source_crop: {"x":24,"y":24,"width":3000,"height":4157}` nei pixel dell’originale orientato: l’import imposta `bleed_mode:"source"` su quel lato. Le coordinate dipendono dalla sorgente, non dal DPI del progetto. Per abilitare 0,5 mm di overspray sul jig, dopo averlo selezionato modifica `geometry.bleed` a `500` nel JSON e invialo con `projects update`; il server verifica canvas, impronte ed esclusioni. `restore` ripristina invece insieme crop, immagini e impostazioni dal backup. [Dettagli e limiti](../README.md#sorgenti-con-bleed-già-incluso-per-esempio-card-texture-studio).
 
 Il server rifiuta una revisione superata con HTTP 409. La CLI non la sostituisce con quella nuova e non sovrascrive modifiche concorrenti. Importazioni ed export leggono invece la revisione corrente prima di avviare l’operazione.
 

@@ -138,7 +138,7 @@ I file `calibration-*.svg` sono target di misura, **non crocini Cameo 5**. I cro
 - **Distinta:** `loading.csv` associa ogni carta/copia al foglio di pretaglio e alla tasca; `jig/placement-guide.svg` mostra orientamento e battute, ma non è un file da stampare o tagliare.
 - **Registro:** accostare le carte a sinistra e in basso, lato incavi circolari in alto. Per il retro girare ogni carta individualmente e rimetterla nella stessa tasca, non ribaltare il vassoio.
 
-Il jig Fusion ha un fondo e **non è la guida rimovibile A4** descritta sotto. Le tasche sono profonde 0,7 mm: con stock da 0,375 mm le carte rimangono nominalmente 0,325 mm sotto il bordo. Altezza, tenuta e posizione rispetto alla macchina richiedono un provino. Bleed obbligatoriamente zero, senza overspray intenzionale: non è una garanzia di stampa al vivo perfetta.
+Il jig Fusion ha un fondo e **non è la guida rimovibile A4** descritta sotto. Le tasche sono profonde 0,7 mm: con stock da 0,375 mm le carte rimangono nominalmente 0,325 mm sotto il bordo. Altezza, tenuta e posizione rispetto alla macchina richiedono un provino. L’abbondanza parte da zero; puoi aumentarla in Impostazioni per spruzzare intenzionalmente oltre la carta. LBS rifiuta impronte fuori canvas, sovrapposte o nelle esclusioni; non protegge il jig dall’inchiostro e non certifica altezza, pulizia o stampa al vivo.
 
 In xTool Studio conserva canvas e XY comuni e configura manualmente White Only + Print by grayscale → Color Only → Varnish Only + Print by grayscale. [Istruzioni complete e sorgenti originali del jig](hardware/fusion-omni-mini-5/README.md).
 
@@ -189,6 +189,28 @@ Le immagini senza suffisso sono fronti. Ordinamento naturale (`card2` prima di `
 ```
 
 Salvalo come `manifest.json` nel ZIP; percorsi relativi alla radice dell’archivio, case-sensitive. `id` opzionale deve essere un UUID. Il retro può omettere `artwork` per ereditare quello del progetto. Le maschere importate hanno copertura **nero = 0, bianco = 255**, moltiplicata per l’alpha; nessuna polarità è dedotta dal nome.
+
+### Sorgenti con bleed già incluso, per esempio Card Texture Studio
+
+Non ritagliare separatamente colore e maschere. Conserva lo stesso fotogramma e indica il rettangolo di **trim** nei pixel dell’artwork originale già orientato:
+
+```json
+{
+  "cards": [{
+    "name": "Carta CTS",
+    "front": {
+      "artwork": "card.front.png",
+      "white": "card.front.white.png",
+      "varnish": "card.front.varnish.png",
+      "source_crop": {"x": 24, "y": 24, "width": 3000, "height": 4157}
+    }
+  }]
+}
+```
+
+Il valore dell’esempio è valido per gli export CTS **3047×4205 px** con trim dichiarato **63,5×88 mm** e bleed **0,5 mm**; non è un preset universale. Il manifest seleziona **Generazione abbondanza → Dalla cornice originale**. Il trim viene centrato e adattato senza deformazioni alla carta fisica; i pixel circostanti riempiono l’abbondanza del progetto, senza inventare estensioni oltre la sorgente. Sul jig da 63×88 mm resta il taglio fisico 63×88, non 63,5×88. Le maschere seguono esattamente lo stesso riferimento, anche se hanno risoluzione proporzionale diversa.
+
+In **Carte → Rettangolo di taglio nella sorgente** puoi correggere X/Y/larghezza/altezza; in **Impostazioni** regoli l’abbondanza fisica e i DPI. Un import aggiunge immagini/carte, **non** cambia automaticamente profilo, DPI o abbondanza del progetto. Per ripristinare insieme immagini e impostazioni usa invece **Ripristina backup** con un backup LBS. Per separazioni CTS trasparenti, converti la copertura alpha in grigio opaco (nero = niente inchiostro); non usare il solo RGB di un layer nero trasparente.
 
 Limiti: 128 MiB per richiesta, 256 MiB espansi/1000 voci ZIP, 32 MiB/50 MP per raster sorgente, 1000 copie per progetto, 150 MP per canvas, DPI interi 72–1200. Anche una singola sorgente ricampionata resta limitata a 50 MP: proporzioni estreme o carte molto grandi possono essere rifiutate. SVG/PDF come artwork, archivi annidati, symlink, traversal e formati sconosciuti sono rifiutati. Le maschere devono avere proporzioni coerenti con l’artwork.
 

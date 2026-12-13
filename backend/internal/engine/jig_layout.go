@@ -34,11 +34,9 @@ func validateJigLayout(p model.Project) (jig.Profile, error) {
 	if p.Geometry.Width != ref.CardWidth || p.Geometry.Height != ref.CardHeight {
 		return ref, fmt.Errorf("jig requires immutable card dimensions %dx%d micrometres", ref.CardWidth, ref.CardHeight)
 	}
-	if p.Geometry.Bleed != 0 {
-		return ref, fmt.Errorf("jig pre-cut cards require zero bleed and zero overspray")
-	}
+	var footprints [2][5]model.Rect
 	for slot, pocket := range ref.Pockets {
-		for _, side := range []struct {
+		for sideIndex, side := range []struct {
 			name   string
 			offset model.Point
 		}{{"front", p.FrontOffset}, {"back", p.BackOffset}} {
@@ -46,8 +44,18 @@ func validateJigLayout(p model.Project) (jig.Profile, error) {
 			if !fits {
 				return ref, fmt.Errorf("jig %s offset places slot %d outside its pocket or canvas", side.name, slot+1)
 			}
+			footprint := outer(r, p.Geometry.Bleed)
+			if footprint.X < 0 || footprint.Y < 0 || footprint.X > ref.PageWidth-footprint.Width || footprint.Y > ref.PageHeight-footprint.Height {
+				return ref, fmt.Errorf("jig %s slot %d bleed footprint exceeds canvas", side.name, slot+1)
+			}
+			for previous, other := range footprints[sideIndex][:slot] {
+				if intersects(footprint, other) {
+					return ref, fmt.Errorf("jig %s slots %d and %d bleed footprints overlap", side.name, previous+1, slot+1)
+				}
+			}
+			footprints[sideIndex][slot] = footprint
 			for _, exclusion := range p.Profile.Exclusions {
-				if intersects(r, exclusion) {
+				if intersects(footprint, exclusion) {
 					return ref, fmt.Errorf("jig %s slot %d intersects an exclusion; fixed pockets cannot be dropped", side.name, slot+1)
 				}
 			}

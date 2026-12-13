@@ -224,7 +224,7 @@ func Preflight(p model.Project, assets map[string]model.Asset) []model.Finding {
 		add("draft", "warning", "Draft only: jig fit, printing, curing and individual-card front/back alignment are not physically verified.", "", "profile")
 		add("jig_workflow", "warning", "Pre-cut blank cards on the separate A4 9-up sheets, then load up to five pockets per print batch. Follow loading.csv; flip each card individually into the same pocket for its back, never flip the whole jig.", "", "profile.jig")
 		add("jig_stock", "warning", "The nominal 0.7 mm recess is deeper than the nominal 0.375 mm stock. Measure the actual stock, recess, 5 mm insert and complete loaded assembly; confirm head clearance and suitability before printing.", "", "profile.jig")
-		add("jig_overspray", "warning", "Pre-cut cards require zero overspray: no bleed, and every color, white and varnish layer must stay inside the card boundary.", "", "geometry.bleed")
+		add("jig_overspray", "warning", "Bleed prints beyond pre-cut cards and soils the jig. Digital bleed footprints are checked, but physical overspray clearance is unverified; validate all channels on sacrificial stock.", "", "geometry.bleed")
 		add("jig_calibration", "warning", "Load card blanks against each pocket's LEFT and BOTTOM edges, with circular finger notches at TOP. Use the complete 324 × 107.9 mm canvas for manual Studio XY calibration; its top-left artwork origin is not a verified machine origin. Confirm bed orientation, stock thickness and front/back offsets physically.", "", "profile.jig")
 	} else {
 		add("draft", "warning", "Draft only: hardware registration, cutting and duplex alignment are not physically verified.", "", "profile")
@@ -267,11 +267,19 @@ func Preflight(p model.Project, assets map[string]model.Asset) []model.Finding {
 				add("fit", "error", "Fit must be fit or fill.", c.ID, field)
 			}
 			switch mode(s.BleedMode, "extend") {
-			case "extend", "mirror":
+			case "extend", "mirror", "source":
 			case "none", "scale":
 				add("bleed", "warning", "Bleed mode "+s.BleedMode+" may expose edges or crop artwork.", c.ID, field)
 			default:
-				add("bleed", "error", "Unsupported bleed mode; source bleed requires a crop box not present in this model.", c.ID, field)
+				add("bleed", "error", "Bleed mode must be extend, mirror, none, scale or source.", c.ID, field)
+			}
+			if s.BleedMode == "source" && s.SourceCrop == nil {
+				add("source_crop", "error", "Source bleed requires source_crop in oriented original artwork pixels.", c.ID, field+".source_crop")
+			}
+			if s.SourceCrop != nil {
+				if a, ok := assets[s.Artwork]; ok && !s.SourceCrop.ValidWithin(a.Width, a.Height) {
+					add("source_crop", "error", "Source crop must be a positive trim region within the oriented original artwork.", c.ID, field+".source_crop")
+				}
 			}
 			for _, m := range []struct{ v, id string }{{s.WhiteMode, s.White}, {s.VarnishMode, s.Varnish}} {
 				switch mode(m.v, "empty") {
@@ -295,8 +303,12 @@ func Preflight(p model.Project, assets map[string]model.Asset) []model.Finding {
 				}
 			}
 			if a, ok := assets[s.Artwork]; ok && s.Artwork != "" {
-				effective := math.Min(float64(a.Width)*25400/float64(p.Geometry.Width), float64(a.Height)*25400/float64(p.Geometry.Height))
-				if effective < float64(p.DPI) {
+				width, height := a.Width, a.Height
+				if s.SourceCrop != nil && s.SourceCrop.ValidWithin(width, height) {
+					width, height = s.SourceCrop.Width, s.SourceCrop.Height
+				}
+				effective := math.Min(float64(width)*25400/float64(p.Geometry.Width), float64(height)*25400/float64(p.Geometry.Height))
+				if width < pixels(p.Geometry.Width, p.DPI) || height < pixels(p.Geometry.Height, p.DPI) {
 					add("resolution", "warning", fmt.Sprintf("Source resolution %.0f DPI is below export DPI.", effective), c.ID, field)
 				}
 			}

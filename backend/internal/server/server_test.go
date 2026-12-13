@@ -58,6 +58,8 @@ func TestRevisionPersistenceAndPortableRestore(t *testing.T) {
 	p.Cards[0].Quantity = 3
 	p.Cards[0].Back.Artwork = p.Cards[2].Front.Artwork
 	p.Cards[0].Front.WhiteMode = "alpha"
+	p.Cards[0].Front.BleedMode = "source"
+	p.Cards[0].Front.SourceCrop = &model.SourceCrop{X: 8, Y: 12, Width: 320, Height: 448}
 	p.DPI = 900
 	p = projectResponse(t, request(t, s, "PATCH", "/api/projects/"+p.ID, p), 200)
 	if p.Revision != 3 {
@@ -79,6 +81,9 @@ func TestRevisionPersistenceAndPortableRestore(t *testing.T) {
 	if got.DefaultBack != p.DefaultBack || got.Cards[0].Back.Artwork != p.Cards[2].Front.Artwork || got.Cards[0].Quantity != 3 || got.Cards[0].Front.WhiteMode != "alpha" || got.DPI != 900 || got.Revision != 3 {
 		t.Fatalf("lost edits after restart: %+v", got)
 	}
+	if got.Cards[0].Front.SourceCrop == nil || *got.Cards[0].Front.SourceCrop != *p.Cards[0].Front.SourceCrop || got.Cards[0].Front.BleedMode != "source" {
+		t.Fatal("native source trim lost after restart")
+	}
 	backup := request(t, s, "GET", "/api/projects/"+p.ID+"/backup", nil)
 	if backup.Code != 200 {
 		t.Fatalf("backup: %d %s", backup.Code, backup.Body)
@@ -98,6 +103,9 @@ func TestRevisionPersistenceAndPortableRestore(t *testing.T) {
 	restored := projectResponse(t, w, 201)
 	if restored.ID == p.ID || restored.Revision != 1 || restored.DefaultBack != p.DefaultBack || restored.Cards[0].ID != p.Cards[0].ID || restored.Cards[0].Quantity != 3 || restored.Cards[0].Back.Artwork != p.Cards[0].Back.Artwork || restored.DPI != 900 {
 		t.Fatalf("restore changed identities or content: %+v", restored)
+	}
+	if restored.Cards[0].Front.SourceCrop == nil || *restored.Cards[0].Front.SourceCrop != *p.Cards[0].Front.SourceCrop || restored.Cards[0].Front.BleedMode != "source" {
+		t.Fatal("native source trim lost in portable restore")
 	}
 	unknown := p
 	unknown.DefaultBack = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"

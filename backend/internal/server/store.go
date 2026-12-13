@@ -354,8 +354,14 @@ func validateProject(p model.Project) error {
 			if side.Fit != "fill" && side.Fit != "fit" {
 				return errors.New("fit must be fill or fit")
 			}
-			if side.BleedMode != "extend" && side.BleedMode != "mirror" && side.BleedMode != "none" && side.BleedMode != "scale" {
+			if side.BleedMode != "extend" && side.BleedMode != "mirror" && side.BleedMode != "none" && side.BleedMode != "scale" && side.BleedMode != "source" {
 				return errors.New("unsupported bleed mode")
+			}
+			if side.BleedMode == "source" && side.SourceCrop == nil {
+				return errors.New("source bleed requires source_crop")
+			}
+			if crop := side.SourceCrop; crop != nil && (crop.X < 0 || crop.Y < 0 || crop.Width <= 0 || crop.Height <= 0) {
+				return errors.New("source_crop requires nonnegative origins and positive dimensions")
 			}
 			for _, m := range []string{side.WhiteMode, side.VarnishMode} {
 				if m != "empty" && m != "full" && m != "alpha" && m != "imported" {
