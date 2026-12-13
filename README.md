@@ -31,6 +31,8 @@ Per cambiare porta: `PORT=8081 docker compose up --build`. Per l’hosting leggi
 
 Il backend è raggiungibile soltanto su loopback; Cloudflare Tunnel controlla firma e audience del token Access prima di inoltrare le richieste. Configurazione NixOS, immagine fissata per digest e volume persistente sono gestiti nel repository `infra`, sotto `hosts/gengar/studio.nix`. Il negozio/API Lorebound esistente resta separato. I progetti della workstation non vengono trasferiti automaticamente: usa backup e ripristino.
 
+Release attuale dello Studio: **Materia UI**, pubblicata il 13 dicembre 2026 dal codice `404fdad`, dopo [CI AMD64/ARM64 riuscita](https://github.com/heph2/lorebound-print-studio/actions/runs/49103475596), backup off-host e verifica della UI sul server. [Digest e dettagli del deploy](docs/deployment.md).
+
 ### CLI locale
 
 È disponibile **`cli/lbstudio.py`**, Python 3.10+ senza dipendenze esterne; sulla workstation è installato anche il comando **`lbstudio`**.

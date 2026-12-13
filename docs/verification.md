@@ -216,7 +216,7 @@ Anche `localhost:8088` aggiornato con backup privato preventivo, migrazione 3 e 
 
 Integrato il pacchetto originale `@bruceblay/materia-ui@0.1.3`, con Reactor7, sprite incorporati e SFX originali. Sostituito il tema chiaro/scuro con le sei palette native; preferenze audio/palette persistenti nel browser. Rimosso il vecchio stack decorativo di carte dalla schermata iniziale. README e attribuzioni pubbliche distinguono codice MIT, Reactor7 CC BY-NC-SA e diritti separati degli asset di gioco.
 
-Build Docker completa riuscita, con controllo Astro/TypeScript: zero errori, warning e hint. Il build Vite segnala ancora chunk superiori a 500 kB; il warning non è stato soppresso. Container locale healthy su `localhost:8088`, dati persistenti conservati. Questo incremento non è stato pubblicato su Gengar.
+Build Docker completa riuscita, con controllo Astro/TypeScript: zero errori, warning e hint. Il build Vite segnala ancora chunk superiori a 500 kB; il warning non è stato soppresso. Prima verifica locale su `localhost:8088`, dati persistenti conservati; il successivo deploy pubblico è documentato sotto.
 
 Verificato in Chromium gestito contro frontend compilato e API Go reali:
 
@@ -228,3 +228,15 @@ Verificato in Chromium gestito contro frontend compilato e API Go reali:
 - Export jig Fusion a 72 DPI completato via SSE: dieci copie in due caricamenti, dodici PNG da 918×306 px, pretaglio SVG/DXF separato; nessun font o suono aggiunto al pacchetto di stampa.
 
 Il progetto creato per la prova è stato archiviato. Nessun errore JavaScript osservato nel browser; nessun test hardware o nuova suite permanente aggiunta per questo cambio di presentazione.
+
+## Materia UI in produzione — 13 dicembre 2026
+
+La [CI 49103475596](https://github.com/heph2/lorebound-print-studio/actions/runs/49103475596) è riuscita: suite Go, CLI/bridge/browser, controllo/build frontend e pubblicazione nativa AMD64/ARM64. Distribuito il manifest `sha256:c6786b302d4a863c017d0f1fc5ec91b0528809ea714d5d28234edd9b9941a787`, sorgente `404fdad95d3f54ce2d4ec71a3c609aa9887a2d19`, tramite infra `098feab`.
+
+Prima dell’aggiornamento: zero export/tagli attivi; backup completo a Studio fermo e immediatamente riavviato, `pre-materia-20261213T112826Z.tar.gz`. Copia off-host privata da **83.269.726 byte**, SHA-256 `b6df2a76837f66af124a0eb33b6813481c0d0bab6fc008df97dbed2aa9842d00`, hash corrispondente al server e `PRAGMA integrity_check = ok` dopo estrazione. La configurazione Nix precedente coincideva con il flake locale; costruite su Gengar soltanto le derivazioni di Compose/unità/attivazione legate a Studio.
+
+Dopo l’attivazione: quattro progetti JSON identici, immagine ARM64 con revisione OCI corretta, container healthy, API `ok`, stack e tunnel attivi. Backend del negozio, PostgreSQL e Redis conservano gli stessi container e gli stessi tempi di avvio, tutti healthy. API pubblica anonima HTTP 302 verso Cloudflare Access; nessuna nuova policy o porta web esposta.
+
+Browser relay non raggiungibile: la UI reale distribuita è stata esercitata in Chromium gestito tramite forwarding SSH privato. Verificati Reactor7 caricato, sprite incorporati, sei palette, cambio colore, mute/riattivazione e veri buffer audio con contesto `running`, apertura di una carta esistente e anteprima Konva. Nessuna risorsa esterna o errore JavaScript osservato; attribuzioni `/licenses/materia-ui.txt` servite correttamente. Nessun progetto creato/modificato e nessun comando hardware durante questa verifica di produzione. Non equivale a una sessione Access autorizzata sul MacBook o a una prova dell’uscita audio fisica.
+
+Forwarding chiuso. Rimossa la regola SSH temporanea `3FDBF4`; verificato il ripristino dell’insieme originale delle regole NSG. Configurazione attiva: `/nix/store/jpwvcf6bcxnvfl8qifky5saa1gls50zj-nixos-system-gengar-26.11.20260928.7a0f122`.
